@@ -24,6 +24,10 @@
     });
   }
   function byId(id) { return S.products.filter(function (p) { return p.id === id; })[0]; }
+  function sizeLabel(p, s) {
+    if (p && p.sizeLabels && p.sizeLabels[s]) return p.sizeLabels[s];
+    return s + ' ml';
+  }
   function fromPrice(p) {
     var vals = ['30', '50', '100'].map(function (s) { return p.prices && p.prices[s]; }).filter(Boolean);
     return vals.length ? Math.min.apply(null, vals) : 0;
@@ -111,7 +115,7 @@
     if (!p) return;
     var sizes = ['30', '50', '100'].filter(function (s) { return p.prices && p.prices[s]; }).map(function (s) {
       return '<button class="size' + (S.size === s ? ' is-on' : '') + '" data-a="size" data-size="' + s + '">' +
-        '<b>' + s + ' ml</b><span>' + money(p.prices[s]) + '</span></button>';
+        '<b>' + sizeLabel(p, s) + '</b><span>' + money(p.prices[s]) + '</span></button>';
     }).join('');
     var price = (p.prices && p.prices[S.size]) || fromPrice(p);
     layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet">' +
@@ -133,7 +137,7 @@
       return '<div class="citem">' +
         (p.photo ? '<img src="' + esc(p.photo) + '" alt="" />' : '<div class="thumb"></div>') +
         '<div><div class="card-name" style="font-size:14px">' + esc(p.name) + '</div>' +
-        '<div class="card-price">' + i.size + ' ml &middot; ' + money(p.prices[i.size]) + '</div></div>' +
+        '<div class="card-price">' + sizeLabel(p, i.size) + ' &middot; ' + money(p.prices[i.size]) + '</div></div>' +
         '<div class="qty"><button data-a="minus" data-i="' + idx + '">&minus;</button><span>' + i.qty + '</span>' +
         '<button data-a="plus" data-i="' + idx + '">+</button>' +
         '<button data-a="rm" data-i="' + idx + '" style="border:0;background:none;color:#a3231f;font-size:12px">remove</button></div>' +
@@ -261,7 +265,7 @@
       var prod = S.products.filter(function (x) { return x.id === it.productId; })[0];
       if (!prod) return;
       var price = (prod.prices && prod.prices[String(it.size)]) || 0;
-      lines.push((i + 1) + ') ' + prod.name + ' ' + it.size + 'ml x ' + it.qty + ' = ' + money(price * it.qty));
+      lines.push((i + 1) + ') ' + prod.name + ' ' + sizeLabel(prod, String(it.size)) + ' x ' + it.qty + ' = ' + money(price * it.qty));
     });
     var area = S.areas.filter(function (a) { return a.id === p.customer.areaId; })[0];
     var free = data.subtotal >= S.settings.freeShippingOver;
