@@ -170,8 +170,7 @@
       '<div class="field"><label for="f-area">Area</label><select id="f-area" name="areaId">' + areas + '</select></div>' +
       '<div class="field"><label for="f-address">Address</label><textarea id="f-address" name="address" placeholder="Street, building, floor, landmark" required></textarea></div>' +
       '<div class="field"><label for="f-note">Notes (optional)</label><input id="f-note" name="note" /></div>' +
-      '<div class="field"><label>InstaPay payment</label>' +
-      '<p class="notes" style="margin:0">Transfer to <b>' + esc(S.settings.whatsapp) + '</b> on InstaPay, then send the screenshot on WhatsApp with your order.</p></div>' +
+      '<div class="field"><label>InstaPay payment</label>' + instapayBlock() + '</div>' +
       '<div class="rowline"><span>Subtotal</span><span>' + money(sub) + '</span></div>' +
       '<div class="rowline"><span>Delivery</span><span id="ship-line">' + (freeShip ? 'Free' : 'Chosen by area') + '</span></div>' +
       '<button class="btn gold" id="submitbtn" type="submit" style="margin-top:12px">Place order</button>' +
@@ -179,6 +178,17 @@
 
     var form = $('#co');
     form.addEventListener('submit', submitOrder);
+  }
+
+  function instapayBlock() {
+    var link = (S.settings.instapayLink || '').trim();
+    var handle = (S.settings.instapayHandle || '').trim();
+    var h = '<p class="notes" style="margin:0 0 10px">Pay the total on InstaPay, then place the order and send the transfer screenshot on WhatsApp.</p>';
+    if (link) h += '<a class="btn gold paybtn" href="' + esc(link) + '" target="_blank" rel="noopener">Pay with InstaPay</a>';
+    if (handle) h += '<div class="payhandle"><span dir="ltr">' + esc(handle) + '</span>' +
+      '<button type="button" class="copybtn" data-a="copyhandle" data-v="' + esc(handle) + '">Copy</button></div>';
+    h += '<p class="notes" style="margin:10px 0 0">Then send the screenshot on WhatsApp <b dir="ltr">' + esc(S.settings.whatsapp) + '</b>.</p>';
+    return h;
   }
 
   function onShot(e) {
@@ -293,6 +303,11 @@
       toast('Added to cart');
     }
     else if (a === 'cart') { openCart(); }
+    else if (a === 'copyhandle') {
+      var v = el.getAttribute('data-v') || '';
+      try { navigator.clipboard.writeText(v); toast('InstaPay handle copied'); }
+      catch (e) { toast(v); }
+    }
     else if (a === 'plus' || a === 'minus') {
       var i = parseInt(el.getAttribute('data-i'), 10);
       if (S.cart[i]) {
@@ -316,7 +331,8 @@
     S.products = (data.products || []).filter(function (p) { return !p.hidden; });
     S.areas = data.areas || [];
     S.settings = Object.assign(S.settings, data.settings || {});
-    $('#brand').textContent = S.settings.brand;
+    var brandEl = $('#brand');
+    if (brandEl && brandEl.tagName !== 'IMG') brandEl.textContent = S.settings.brand;
     $('#announce').innerHTML = 'INSTAPAY ONLY &middot; FREE DELIVERY OVER ' + money(S.settings.freeShippingOver);
     document.title = S.settings.brand;
     renderHome();
