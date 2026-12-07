@@ -273,10 +273,7 @@
       '\nPhone: ' + p.customer.phone +
       '\nAddress: ' + p.customer.address +
       (p.customer.note ? '\nNotes: ' + p.customer.note : '') +
-      (data.receiptUrl
-        ? '\n\nTransfer screenshot: ' + data.receiptUrl +
-          '\n(The screenshot is saved with the order. WhatsApp does not attach it here - open the link above to see it, and send it in this chat too if you like.)'
-        : '\n\nI am sending the InstaPay screenshot in this chat.');
+      '\n\nYour InstaPay screenshot is saved with this order. Please send it in this chat too.';
     var wa = 'https://wa.me/' + S.settings.whatsapp + '?text=' + encodeURIComponent(text);
     layers.innerHTML = '<div class="veil"><div class="sheet"><div class="done">' +
       '<div class="tick">&check;</div>' +
