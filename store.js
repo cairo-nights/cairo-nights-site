@@ -265,7 +265,7 @@
     });
     var area = S.areas.filter(function (a) { return a.id === p.customer.areaId; })[0];
     var free = data.subtotal >= S.settings.freeShippingOver;
-    var text = 'CAIRO NIGHTS - new order' + '\n' + lines.join('\n') +
+    var text = 'CAIRO NIGHTS - new order ' + data.orderId + '\n' + lines.join('\n') +
       '\n\nSubtotal: ' + money(data.subtotal) +
       '\nDelivery' + (area ? ' (' + area.label + ')' : '') + ': ' + (free ? 'Free' : money(data.total - data.subtotal)) +
       '\nTotal: ' + money(data.total) +
@@ -273,13 +273,16 @@
       '\nPhone: ' + p.customer.phone +
       '\nAddress: ' + p.customer.address +
       (p.customer.note ? '\nNotes: ' + p.customer.note : '') +
-      '\n\nI am sending the InstaPay screenshot in this chat.';
+      (data.receiptUrl
+        ? '\n\nTransfer screenshot: ' + data.receiptUrl +
+          '\n(The screenshot is saved with the order. WhatsApp does not attach it here - open the link above to see it, and send it in this chat too if you like.)'
+        : '\n\nI am sending the InstaPay screenshot in this chat.');
     var wa = 'https://wa.me/' + S.settings.whatsapp + '?text=' + encodeURIComponent(text);
     layers.innerHTML = '<div class="veil"><div class="sheet"><div class="done">' +
       '<div class="tick">&check;</div>' +
-      '<h3>Order ready to send</h3>' +
+      '<h3>Order received</h3>' +
       '<p class="code">' + esc(data.orderId) + '</p>' +
-      '<p class="notes">Total ' + money(data.total) + '. Tap the button to send this order on WhatsApp, then send your InstaPay screenshot on the same number.</p>' +
+      '<p class="notes">Total ' + money(data.total) + '. Your transfer screenshot is saved with the order. Tap below to send the order on WhatsApp - then send the screenshot in the same chat too if you like.</p>' +
       '<a class="btn gold" href="' + wa + '" target="_blank" rel="noopener" style="text-align:center">Send order on WhatsApp</a>' +
       '<button class="btn ghost" data-a="close" style="margin-top:10px">Back to the shop</button>' +
       '</div></div></div>';
