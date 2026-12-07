@@ -10,6 +10,7 @@
     openId: null,
     size: '50',
     shot: null,
+    promo: null,
     busy: false
   };
 
@@ -158,6 +159,7 @@
   function openCheckout() {
     if (!S.cart.length) return;
     S.shot = null;
+    S.promo = null;
     var areas = S.areas.map(function (a) {
       return '<option value="' + esc(a.id) + '">' + esc(a.label) + ' &mdash; ' + money(a.price) + ' (' + esc(a.days) + ')</option>';
     }).join('');
@@ -174,14 +176,23 @@
       '<div class="field"><label for="f-area">Area</label><select id="f-area" name="areaId">' + areas + '</select></div>' +
       '<div class="field"><label for="f-address">Address</label><textarea id="f-address" name="address" placeholder="Street, building, floor, landmark" required></textarea></div>' +
       '<div class="field"><label for="f-note">Notes (optional)</label><input id="f-note" name="note" /></div>' +
+      '<div class="field"><label>Promo code</label>' +
+      '<div style="display:flex;gap:8px"><input id="f-promo" placeholder="Enter code" autocapitalize="characters" style="text-transform:uppercase" />' +
+      '<button type="button" class="btn ghost" id="promo-apply" style="margin:0;white-space:nowrap">Apply</button></div>' +
+      '<div id="promo-msg" class="notes" style="margin-top:6px"></div></div>' +
       '<div class="field"><label>InstaPay payment</label>' + instapayBlock() + '</div>' +
       '<div class="rowline"><span>Subtotal</span><span>' + money(sub) + '</span></div>' +
+      '<div class="rowline" id="disc-line" style="display:none"><span>Promo discount</span><span id="disc-val"></span></div>' +
       '<div class="rowline"><span>Delivery</span><span id="ship-line">' + (freeShip ? 'Free' : 'Chosen by area') + '</span></div>' +
       '<button class="btn gold" id="submitbtn" type="submit" style="margin-top:12px">Place order</button>' +
       '</form></div></div>';
 
     var form = $('#co');
     form.addEventListener('submit', submitOrder);
+    $('#promo-apply').addEventListener('click', applyPromo);
+    $('#f-promo').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
+    });
   }
 
   function instapayBlock() {
@@ -193,6 +204,29 @@
       '<button type="button" class="copybtn" data-a="copyhandle" data-v="' + esc(handle) + '">Copy</button></div>';
     h += '<p class="notes" style="margin:10px 0 0">Then send the screenshot on WhatsApp <b dir="ltr">' + esc(S.settings.whatsapp) + '</b>.</p>';
     return h;
+  }
+
+  function applyPromo() {
+    var code = ($('#f-promo').value || '').trim();
+    var msg = $('#promo-msg');
+    if (!code) { msg.innerHTML = '<span style="color:#a3231f">Type a promo code first.</span>'; return; }
+    var base = String(S.settings.apiBase || '').replace(/\/+$/, '');
+    msg.textContent = 'Checking...';
+    fetch(base + '/api/promo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code, subtotal: cartSubtotal() })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'This promo code is not valid.');
+      S.promo = { code: d.code, discount: d.discount, type: d.type, value: d.value };
+      msg.innerHTML = '<span style="color:#2f6b3a">' + esc(d.code) + ' applied: &minus;' + money(d.discount) + '</span>';
+      var line = $('#disc-line');
+      if (line) { line.style.display = 'flex'; $('#disc-val').textContent = '\u2212' + money(d.discount); }
+    }).catch(function (e) {
+      S.promo = null;
+      msg.innerHTML = '<span style="color:#a3231f">' + esc(e.message || 'This promo code is not valid.') + '</span>';
+      var l = $('#disc-line'); if (l) l.style.display = 'none';
+    });
   }
 
   function onShot(e) {
@@ -246,16 +280,19 @@
         note: f.note.value.trim()
       },
       items: S.cart.map(function (i) { return { productId: i.productId, size: i.size, qty: i.qty }; }),
-      screenshot: S.shot
+      screenshot: S.shot,
+      promoCode: S.promo ? S.promo.code : ''
     };
 
     var subtotal = cartSubtotal();
     var area = S.areas.filter(function (a) { return a.id === payload.customer.areaId; })[0];
-    var ship = subtotal >= S.settings.freeShippingOver ? 0 : (area ? area.price : 0);
+    var disc = S.promo ? Number(S.promo.discount || 0) : 0;
+    var ship = (subtotal - disc) >= S.settings.freeShippingOver ? 0 : (area ? area.price : 0);
     var orderId = 'CN-' + String(Date.now()).slice(-6);
     S.busy = false;
     S.cart = []; saveCart(); updateBadge();
-    showDone({ orderId: orderId, subtotal: subtotal, total: subtotal + ship, payload: payload });
+    showDone({ orderId: orderId, subtotal: subtotal, discount: disc, promoCode: S.promo ? S.promo.code : '',
+      shipping: ship, total: subtotal - disc + ship, payload: payload });
   }
 
   function showDone(data) {
@@ -268,10 +305,13 @@
       lines.push((i + 1) + ') ' + prod.name + ' ' + sizeLabel(prod, String(it.size)) + ' x ' + it.qty + ' = ' + money(price * it.qty));
     });
     var area = S.areas.filter(function (a) { return a.id === p.customer.areaId; })[0];
-    var free = data.subtotal >= S.settings.freeShippingOver;
+    var free = (data.shipping !== undefined) ? (Number(data.shipping) === 0) : ((data.subtotal - disc) >= S.settings.freeShippingOver);
+    var disc = Number(data.discount || 0);
+    var ship = (data.shipping !== undefined) ? Number(data.shipping) : Math.max(0, data.total + disc - data.subtotal);
     var text = 'CAIRO NIGHTS - new order ' + data.orderId + '\n' + lines.join('\n') +
       '\n\nSubtotal: ' + money(data.subtotal) +
-      '\nDelivery' + (area ? ' (' + area.label + ')' : '') + ': ' + (free ? 'Free' : money(data.total - data.subtotal)) +
+      (disc > 0 ? '\nPromo ' + (data.promoCode || '') + ': -' + money(disc) : '') +
+      '\nDelivery' + (area ? ' (' + area.label + ')' : '') + ': ' + (free ? 'Free' : money(ship)) +
       '\nTotal: ' + money(data.total) +
       '\n\nName: ' + p.customer.name +
       '\nPhone: ' + p.customer.phone +
