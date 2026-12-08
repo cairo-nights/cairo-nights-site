@@ -78,11 +78,31 @@
   }
 
   /* ---------- home ---------- */
+  var CATS = [
+    { id: 'all', label: 'All' },
+    { id: 'men', label: 'For Men' },
+    { id: 'women', label: 'For Women' },
+    { id: 'summer', label: 'Summer Perfume' },
+    { id: 'winter', label: 'Winter Perfume' }
+  ];
+
+  function applyCat(cat) {
+    var grid = document.getElementById('grid');
+    if (!grid) return;
+    [].slice.call(grid.children).forEach(function (c) {
+      var cats = (c.getAttribute('data-cats') || '').split(' ');
+      c.style.display = (cat === 'all' || cats.indexOf(cat) >= 0) ? '' : 'none';
+    });
+    [].slice.call(document.querySelectorAll('.catbtn')).forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-cat') === cat);
+    });
+  }
+
   function renderHome() {
     var hero = byId('winter-nights');
     var heroPhoto = (hero && hero.photo) || 'photos/winter-nights.jpg';
     var cards = S.products.map(function (p) {
-      return '<button class="card" data-a="open" data-id="' + esc(p.id) + '">' +
+      return '<button class="card" data-a="open" data-id="' + esc(p.id) + '" data-cats="' + esc((p.cats || []).join(' ')) + '">' +
         photoBox(p, 'card-photo') +
         '<div class="card-body"><div class="card-name">' + esc(p.name) + '</div>' +
         '<div class="card-price">From ' + money(fromPrice(p)) + '</div></div></button>';
@@ -95,7 +115,10 @@
       '<p style="text-align:center;color:#7a6366;max-width:46ch;margin:0 auto">Perfumes, musks and oud, bottled in three sizes. ' +
       'Pay by InstaPay and we deliver anywhere in Egypt.</p></section>' +
       '<section class="sec"><p class="eyebrow">The collection</p><h2 class="sec-h">Shop all</h2>' +
-      '<div class="grid">' + cards + '</div></section>' +
+      '<div class="cats">' + CATS.map(function (c) {
+        return '<button class="catbtn' + (c.id === 'all' ? ' on' : '') + '" data-a="cat" data-cat="' + c.id + '">' + esc(c.label) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="grid" id="grid">' + cards + '</div></section>' +
       '<section class="sec"><p class="eyebrow">How it works</p><h2 class="sec-h">Ordering</h2>' +
       '<p style="text-align:center;color:#7a6366;max-width:46ch;margin:0 auto 30px">' +
       'Add what you like to the cart, fill in your details, and tap Place order. ' +
@@ -337,6 +360,7 @@
     if (!el) return;
     var a = el.getAttribute('data-a');
     if (a === 'open') { e.preventDefault(); openProduct(el.getAttribute('data-id')); }
+    else if (a === 'cat') { applyCat(el.getAttribute('data-cat')); }
     else if (a === 'size') { S.size = el.getAttribute('data-size'); drawProduct(); }
     else if (a === 'add') {
       var pid = S.openId;
