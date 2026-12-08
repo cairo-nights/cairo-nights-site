@@ -132,8 +132,8 @@
       '<div class="grid" id="grid">' + cards + '</div></section>' +
       '<section class="sec"><p class="eyebrow">How it works</p><h2 class="sec-h">Ordering</h2>' +
       '<p style="text-align:center;color:#7a6366;max-width:46ch;margin:0 auto 30px">' +
-      'Add what you like to the cart, fill in your details, and tap Place order. ' +
-      'The order opens in WhatsApp with everything filled in - send it, then send your InstaPay screenshot on the same chat. We confirm and deliver.</p></section>' +
+      'Add what you like to the cart, fill in your details, and upload a screenshot of your InstaPay transfer. ' +
+      'We check it and confirm your order on WhatsApp.</p></section>' +
       footerHtml();
   }
 
@@ -203,7 +203,7 @@
     layers.innerHTML = '<div class="veil"><div class="sheet">' +
       '<button class="x" data-a="close">&times;</button>' +
       '<h3>Checkout</h3>' +
-      '<p class="notes">Delivery in Egypt only. Fill this in, tap Place order, then send it on WhatsApp with your InstaPay screenshot.</p>' +
+      '<p class="notes">Delivery in Egypt only. Pay by InstaPay, then upload the screenshot.</p>' +
       '<div id="cerr"></div>' +
       '<form id="co" novalidate>' +
       '<div class="field"><label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name" required /></div>' +
@@ -216,6 +216,10 @@
       '<button type="button" class="btn ghost" id="promo-apply" style="margin:0;white-space:nowrap">Apply</button></div>' +
       '<div id="promo-msg" class="notes" style="margin-top:6px"></div></div>' +
       '<div class="field"><label>InstaPay payment</label>' + instapayBlock() + '</div>' +
+      '<div class="field"><label>InstaPay transfer screenshot</label>' +
+      '<label class="drop" for="f-shot"><b>Upload the screenshot</b><small>PNG or JPG from your phone</small>' +
+      '<input id="f-shot" type="file" accept="image/*" /></label>' +
+      '<div id="shotprev"></div></div>' +
       '<div class="rowline"><span>Subtotal</span><span>' + money(sub) + '</span></div>' +
       '<div class="rowline" id="disc-line" style="display:none"><span>Promo discount</span><span id="disc-val"></span></div>' +
       '<div class="rowline"><span>Delivery</span><span id="ship-line">' + (freeShip ? 'Free' : 'Chosen by area') + '</span></div>' +
@@ -228,6 +232,7 @@
     $('#f-promo').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
     });
+    $('#f-shot').addEventListener('change', onShot);
   }
 
   function instapayBlock() {
@@ -297,6 +302,7 @@
     if (!f.name.value.trim()) errs.push('your name');
     if (!/^[0-9+\s()-]{8,}$/.test(f.phone.value.trim())) errs.push('a correct phone number');
     if (!f.address.value.trim()) errs.push('your address');
+    if (!S.shot) errs.push('the InstaPay screenshot');
     if (errs.length) {
       $('#cerr').innerHTML = '<div class="err">Please add: ' + esc(errs.join(', ')) + '.</div>';
       return;
@@ -319,15 +325,22 @@
       promoCode: S.promo ? S.promo.code : ''
     };
 
-    var subtotal = cartSubtotal();
-    var area = S.areas.filter(function (a) { return a.id === payload.customer.areaId; })[0];
-    var disc = S.promo ? Number(S.promo.discount || 0) : 0;
-    var ship = (subtotal - disc) >= S.settings.freeShippingOver ? 0 : (area ? area.price : 0);
-    var orderId = 'CN-' + String(Date.now()).slice(-6);
-    S.busy = false;
-    S.cart = []; saveCart(); updateBadge();
-    showDone({ orderId: orderId, subtotal: subtotal, discount: disc, promoCode: S.promo ? S.promo.code : '',
-      shipping: ship, total: subtotal - disc + ship, payload: payload });
+    fetch(String(S.settings.apiBase || '').replace(/\/+$/, '') + '/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      S.busy = false;
+      if (!data || !data.ok) throw new Error((data && data.error) || 'The order did not go through');
+      S.cart = []; saveCart(); updateBadge();
+      data.payload = payload;
+      showDone(data);
+    }).catch(function (err) {
+      S.busy = false;
+      btn.disabled = false;
+      btn.textContent = 'Place order';
+      $('#cerr').innerHTML = '<div class="err">' + esc(err.message || 'Something went wrong. Try again.') + '</div>';
+    });
   }
 
   function showDone(data) {
@@ -352,13 +365,13 @@
       '\nPhone: ' + p.customer.phone +
       '\nAddress: ' + p.customer.address +
       (p.customer.note ? '\nNotes: ' + p.customer.note : '') +
-      '\n\nPlease send your InstaPay screenshot in this chat so we can confirm the order.';
+      '\n\nYour InstaPay screenshot is saved with this order. Please send it in this chat too.';
     var wa = 'https://wa.me/' + S.settings.whatsapp + '?text=' + encodeURIComponent(text);
     layers.innerHTML = '<div class="veil"><div class="sheet"><div class="done">' +
       '<div class="tick">&check;</div>' +
       '<h3>Order received</h3>' +
       '<p class="code">' + esc(data.orderId) + '</p>' +
-      '<p class="notes">Total ' + money(data.total) + '. Tap below to send the order on WhatsApp, then send your InstaPay screenshot in the same chat.</p>' +
+      '<p class="notes">Total ' + money(data.total) + '. Your transfer screenshot is saved with the order. Tap below to send the order on WhatsApp - then send the screenshot in the same chat too if you like.</p>' +
       '<a class="btn gold" href="' + wa + '" target="_blank" rel="noopener" style="text-align:center">Send order on WhatsApp</a>' +
       '<button class="btn ghost" data-a="close" style="margin-top:10px">Back to the shop</button>' +
       '</div></div></div>';
