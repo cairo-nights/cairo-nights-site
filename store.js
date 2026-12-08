@@ -114,6 +114,7 @@
       return '<button class="card" data-a="open" data-id="' + esc(p.id) + '" data-cats="' + esc((p.cats || []).join(' ')) + '">' +
         photoBox(p, 'card-photo') +
         '<div class="card-body"><div class="card-name">' + esc(p.name) + '</div>' +
+        (p.notes && p.notes.length ? '<div class="card-notes">' + esc(p.notes.join(' \u00b7 ')) + '</div>' : '') +
         '<div class="card-price">From ' + money(fromPrice(p)) + '</div>' +
         '<div class="card-cat">' + catLine(p) + '</div></div></button>';
     }).join('');
