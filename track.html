@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Track your order - CAIRO NIGHTS</title>
+<meta name="description" content="Track your CAIRO NIGHTS order with your order number and WhatsApp number." />
+<link rel="stylesheet" href="app.css" />
+<style>
+  .trk{max-width:520px;margin:0 auto;padding:26px 18px 60px}
+  .trk h1{font-family:Georgia,serif;letter-spacing:.12em;font-size:22px;color:var(--burg);text-align:center;margin:6px 0 6px}
+  .trk p.lead{color:var(--dim);text-align:center;margin:0 0 22px;font-size:14px}
+  .trk .field{margin-bottom:14px}
+  .trk .field label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+  .trk input{width:100%;padding:12px 14px;border:1px solid var(--line);background:#fff}
+  .trk input.bad{border-color:var(--bad);background:#fdf3f2}
+  .trk .err{background:#fdf3f2;border:1px solid #f0cfcb;color:var(--bad);padding:10px 12px;font-size:13px;margin-bottom:14px}
+  .trk .card{border:1px solid var(--line);background:#fff;padding:16px}
+  .trk .oid{font-family:Georgia,serif;letter-spacing:.1em;color:var(--burg);font-size:18px}
+  .trk .status{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:999px;background:var(--tan-soft);color:var(--burg);font-size:13px;border:1px solid var(--gold)}
+  .trk .kv{color:var(--dim);font-size:13px;margin:10px 0 0}
+  .trk .line{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+  .trk .steps{display:flex;gap:6px;margin:14px 0 4px}
+  .trk .step{flex:1;height:6px;background:var(--tan-soft);border-radius:3px}
+  .trk .step.on{background:var(--gold)}
+  .trk a.home{display:block;text-align:center;margin-top:22px;color:var(--gold2);font-size:13px;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="bar"><a href="index.html"><img src="photos/logo.jpg" alt="CAIRO NIGHTS" style="height:34px" /></a><a class="cartbtn" href="index.html" style="text-decoration:none;padding:8px 12px">SHOP</a></div>
+<div class="trk">
+  <h1>TRACK YOUR ORDER</h1>
+  <p class="lead">Write your order number and the WhatsApp number you ordered with.</p>
+  <div id="msg"></div>
+  <form id="trk">
+    <div class="field"><label for="t-id">Order number</label><input id="t-id" placeholder="CN-1005" autocomplete="off" /></div>
+    <div class="field"><label for="t-phone">WhatsApp number</label><input id="t-phone" placeholder="01xxxxxxxxx" inputmode="tel" autocomplete="tel" /></div>
+    <button class="btn gold" id="t-go" type="submit" style="width:100%">SHOW MY ORDER</button>
+  </form>
+  <div id="out"></div>
+  <a class="home" href="index.html">Back to the shop</a>
+</div>
+<script>
+(function () {
+  var API = 'https://cairo-nights.onrender.com';
+  var base = API ? String(API).replace(/\/+$/, '') : '';
+  var STEPS = ['new', 'confirmed', 'shipped', 'delivered'];
+  var LABEL = { new: 'New · جديد', confirmed: 'Confirmed · تم التأكيد', shipped: 'Shipped · اتشحن', delivered: 'Delivered · اتسلم', cancelled: 'Cancelled · ملغي' };
+  var money = function (n) { return 'EGP ' + Number(n || 0).toLocaleString('en-US'); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function when(iso) {
+    try { return new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { return ''; }
+  }
+  var form = document.getElementById('trk');
+  var msg = document.getElementById('msg');
+  var out = document.getElementById('out');
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('order')) document.getElementById('t-id').value = qs.get('order');
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var id = document.getElementById('t-id').value.trim();
+    var phone = document.getElementById('t-phone').value.trim();
+    msg.innerHTML = ''; out.innerHTML = '';
+    var bad = false;
+    if (!id) { bad = true; document.getElementById('t-id').classList.add('bad'); }
+    else document.getElementById('t-id').classList.remove('bad');
+    if (!/^[0-9+\s()-]{8,}$/.test(phone)) { bad = true; document.getElementById('t-phone').classList.add('bad'); }
+    else document.getElementById('t-phone').classList.remove('bad');
+    if (bad) { msg.innerHTML = '<div class="err">Write your order number and the WhatsApp number you ordered with.</div>'; return; }
+    var btn = document.getElementById('t-go');
+    btn.disabled = true; btn.textContent = 'CHECKING...';
+    fetch(base + '/api/track', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: id, phone: phone })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      btn.disabled = false; btn.textContent = 'SHOW MY ORDER';
+      if (!d || !d.ok) {
+        msg.innerHTML = '<div class="err">We could not find an order with that number and WhatsApp number. Check both and try again.</div>';
+        return;
+      }
+      var o = d.order;
+      var idx = STEPS.indexOf(o.status);
+      var steps = STEPS.map(function (s, i) {
+        return '<div class="step' + (idx >= i && o.status !== 'cancelled' ? ' on' : '') + '"></div>';
+      }).join('');
+      var items = (o.items || []).map(function (it) {
+        return '<div class="line"><span>' + esc(it.name) + ' ' + esc(it.sizeLabel || '') + ' × ' + it.qty + '</span><span>' + money(it.price * it.qty) + '</span></div>';
+      }).join('');
+      out.innerHTML = '<div class="card">' +
+        '<div class="oid">' + esc(o.id) + '</div>' +
+        '<div class="status">' + esc(LABEL[o.status] || o.status) + '</div>' +
+        '<div class="steps">' + steps + '</div>' +
+        '<p class="kv">Last update: ' + esc(when(o.updatedAt)) + '</p>' +
+        (items ? '<div style="margin-top:14px">' + items + '</div>' : '') +
+        '<div class="line" style="font-weight:600"><span>Total</span><span>' + money(o.total) + '</span></div>' +
+        '<p class="kv">Ordered ' + esc(when(o.createdAt)) + (o.areaLabel ? ' · ' + esc(o.areaLabel) : '') + '</p>' +
+        '</div>';
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = 'SHOW MY ORDER';
+      msg.innerHTML = '<div class="err">We could not reach the order system. Try again in a moment.</div>';
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -179,3 +179,5 @@ main{background:#f5f3f0}
 .cat-line{margin:6px 0 0;color:var(--gold2);font-size:12.5px;letter-spacing:.02em}
 .card-notes{margin-top:5px;color:var(--dim);font-size:12px;line-height:1.35}
 input.bad,textarea.bad,select.bad{border-color:#a3231f !important;background:#fdf3f2}
+.cn-foot-track{margin:10px 0 6px;text-align:center}
+.cn-foot-track a{color:var(--gold2);font-size:13px;letter-spacing:.06em}

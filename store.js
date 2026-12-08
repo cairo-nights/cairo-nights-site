@@ -73,6 +73,7 @@
       '<div class="cn-foot-brand">' + esc(st.brand) + '</div>' +
       (links ? '<div class="cn-foot-socials">' + links + '</div>' : '') +
       (st.brandEmail ? '<a class="cn-foot-mail" href="mailto:' + esc(st.brandEmail) + '">' + esc(st.brandEmail) + '</a>' : '') +
+      '<div class="cn-foot-track"><a href="track.html">Track your order</a></div>' +
       '<div class="cn-foot-copy">Cairo, Egypt &middot; InstaPay only</div>' +
       '</footer>';
   }
@@ -380,6 +381,7 @@
       '<p class="code">' + esc(data.orderId) + '</p>' +
       '<p class="notes">Total ' + money(data.total) + '. Your transfer screenshot is saved with your order. Tap below to send the order on WhatsApp.</p>' +
       '<a class="btn gold" href="' + wa + '" target="_blank" rel="noopener" style="text-align:center">Send order on WhatsApp</a>' +
+      '<a href="track.html?order=' + encodeURIComponent(data.orderId) + '" style="display:block;text-align:center;margin-top:12px;font-size:13px;color:var(--gold2)">Track this order</a>' +
       '</div></div></div>';
   }
 
