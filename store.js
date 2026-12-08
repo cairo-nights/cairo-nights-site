@@ -81,10 +81,10 @@
   /* ---------- home ---------- */
   function catLine(p) {
     var c = p.cats || [];
-    var g = (c.indexOf('men') >= 0 && c.indexOf('women') >= 0) ? 'يوني سكس'
-      : (c.indexOf('men') >= 0 ? 'رجالي' : (c.indexOf('women') >= 0 ? 'حريمي' : ''));
-    var s = (c.indexOf('summer') >= 0 && c.indexOf('winter') >= 0) ? 'صيفي وشتوي'
-      : (c.indexOf('summer') >= 0 ? 'صيفي' : (c.indexOf('winter') >= 0 ? 'شتوي' : ''));
+    var g = (c.indexOf('men') >= 0 && c.indexOf('women') >= 0) ? 'Unisex'
+      : (c.indexOf('men') >= 0 ? 'Men' : (c.indexOf('women') >= 0 ? 'Women' : ''));
+    var s = (c.indexOf('summer') >= 0 && c.indexOf('winter') >= 0) ? 'Summer and Winter'
+      : (c.indexOf('summer') >= 0 ? 'Summer' : (c.indexOf('winter') >= 0 ? 'Winter' : ''));
     return [g, s].filter(Boolean).join(' \u00b7 ');
   }
 
