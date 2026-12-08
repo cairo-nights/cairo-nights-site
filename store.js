@@ -378,9 +378,8 @@
       '<div class="tick">&check;</div>' +
       '<h3>Order received</h3>' +
       '<p class="code">' + esc(data.orderId) + '</p>' +
-      '<p class="notes">Total ' + money(data.total) + '. Your transfer screenshot is saved with the order. Tap below to send the order on WhatsApp - then send the screenshot in the same chat too if you like.</p>' +
+      '<p class="notes">Total ' + money(data.total) + '. Your transfer screenshot is saved with your order. Tap below to send the order on WhatsApp.</p>' +
       '<a class="btn gold" href="' + wa + '" target="_blank" rel="noopener" style="text-align:center">Send order on WhatsApp</a>' +
-      '<button class="btn ghost" data-a="close" style="margin-top:10px">Back to the shop</button>' +
       '</div></div></div>';
   }
 
