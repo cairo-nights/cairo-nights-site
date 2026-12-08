@@ -78,6 +78,15 @@
   }
 
   /* ---------- home ---------- */
+  function catLine(p) {
+    var c = p.cats || [];
+    var g = (c.indexOf('men') >= 0 && c.indexOf('women') >= 0) ? 'يوني سكس'
+      : (c.indexOf('men') >= 0 ? 'رجالي' : (c.indexOf('women') >= 0 ? 'حريمي' : ''));
+    var s = (c.indexOf('summer') >= 0 && c.indexOf('winter') >= 0) ? 'صيفي وشتوي'
+      : (c.indexOf('summer') >= 0 ? 'صيفي' : (c.indexOf('winter') >= 0 ? 'شتوي' : ''));
+    return [g, s].filter(Boolean).join(' \u00b7 ');
+  }
+
   var CATS = [
     { id: 'all', label: 'All' },
     { id: 'men', label: 'For Men' },
@@ -105,7 +114,8 @@
       return '<button class="card" data-a="open" data-id="' + esc(p.id) + '" data-cats="' + esc((p.cats || []).join(' ')) + '">' +
         photoBox(p, 'card-photo') +
         '<div class="card-body"><div class="card-name">' + esc(p.name) + '</div>' +
-        '<div class="card-price">From ' + money(fromPrice(p)) + '</div></div></button>';
+        '<div class="card-price">From ' + money(fromPrice(p)) + '</div>' +
+        '<div class="card-cat">' + catLine(p) + '</div></div></button>';
     }).join('');
 
     view.innerHTML =
@@ -147,6 +157,7 @@
       photoBox(p, 'big-photo') +
       '<h3>' + esc(p.name) + '</h3>' +
       '<p class="notes">' + (p.notes && p.notes.length ? esc(p.notes.join(' \u00b7 ')) : 'Notes coming soon') + '</p>' +
+      '<p class="cat-line">' + catLine(p) + '</p>' +
       '<div class="sizes">' + sizes + '</div>' +
       '<div class="rowline total"><span>Price</span><span>' + money(price) + '</span></div>' +
       '<button class="btn" data-a="add" style="margin-top:14px">Add to cart</button>' +
