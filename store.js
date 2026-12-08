@@ -207,7 +207,7 @@
       '<div id="cerr"></div>' +
       '<form id="co" novalidate>' +
       '<div class="field"><label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name" required /></div>' +
-      '<div class="field"><label for="f-phone">Phone (WhatsApp)</label><input id="f-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required /></div>' +
+      '<div class="field"><label for="f-phone">Phone (WhatsApp) <b style="color:#a3231f">*</b></label><input id="f-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required aria-required="true" /></div>' +
       '<div class="field"><label for="f-area">Area</label><select id="f-area" name="areaId">' + areas + '</select></div>' +
       '<div class="field"><label for="f-address">Address</label><textarea id="f-address" name="address" placeholder="Street, building, floor, landmark" required></textarea></div>' +
       '<div class="field"><label for="f-note">Notes (optional)</label><input id="f-note" name="note" /></div>' +
@@ -238,11 +238,11 @@
   function instapayBlock() {
     var link = (S.settings.instapayLink || '').trim();
     var handle = (S.settings.instapayHandle || '').trim();
-    var h = '<p class="notes" style="margin:0 0 10px">Pay the total on InstaPay, then place the order and send the transfer screenshot on WhatsApp.</p>';
+    var h = '<p class="notes" style="margin:0 0 10px">Pay the total on InstaPay, upload the transfer screenshot below, then place the order.</p>';
     if (link) h += '<a class="btn gold paybtn" href="' + esc(link) + '" target="_blank" rel="noopener">Pay with InstaPay</a>';
     if (handle) h += '<div class="payhandle"><span dir="ltr">' + esc(handle) + '</span>' +
       '<button type="button" class="copybtn" data-a="copyhandle" data-v="' + esc(handle) + '">Copy</button></div>';
-    h += '<p class="notes" style="margin:10px 0 0">Then send the screenshot on WhatsApp <b dir="ltr">' + esc(S.settings.whatsapp) + '</b>.</p>';
+    h += '<p class="notes" style="margin:10px 0 0">Upload the screenshot below - the order reaches us with it. WhatsApp <b dir="ltr">' + esc(S.settings.whatsapp) + '</b>.</p>';
     return h;
   }
 
@@ -300,7 +300,14 @@
     var f = e.target;
     var errs = [];
     if (!f.name.value.trim()) errs.push('your name');
-    if (!/^[0-9+\s()-]{8,}$/.test(f.phone.value.trim())) errs.push('a correct phone number');
+    var phoneRaw = f.phone.value.trim();
+    var phoneOk = /^[0-9+\s()-]{8,}$/.test(phoneRaw);
+    f.phone.classList.toggle('bad', !phoneOk);
+    if (!phoneOk) {
+      $('#cerr').innerHTML = '<div class="err">' + (phoneRaw ? 'That WhatsApp number does not look right. Write it like 01xxxxxxxxx.' : 'Your WhatsApp number is required so we can confirm the order.') + '</div>';
+      f.phone.focus();
+      return;
+    }
     if (!f.address.value.trim()) errs.push('your address');
     if (!S.shot) errs.push('the InstaPay screenshot');
     if (errs.length) {
