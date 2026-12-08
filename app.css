@@ -181,3 +181,16 @@ main{background:#f5f3f0}
 input.bad,textarea.bad,select.bad{border-color:#a3231f !important;background:#fdf3f2}
 .cn-foot-track{margin:10px 0 6px;text-align:center}
 .cn-foot-track a{color:var(--gold2);font-size:13px;letter-spacing:.06em}
+
+/* admin: expenses */
+.expcat{border:1px solid var(--line);border-radius:3px;margin:0 0 10px;overflow:hidden}
+.expcat-head{display:flex;justify-content:space-between;align-items:center;background:#f3eadc;padding:9px 12px;font-size:13px;color:var(--burg)}
+.expcat-head span{font-weight:600}
+.expitem{padding:10px 12px;border-top:1px solid var(--line)}
+.expmain{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.exptitle{font-size:14px;color:var(--ink)}
+.expamount{font-weight:600;color:var(--burg);white-space:nowrap}
+.expmeta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--dim);margin-top:6px}
+.expmeta .btn{width:auto;padding:6px 10px;font-size:12px;margin:0}
+.expform{border-top:1px dashed #d8c8b2;margin-top:14px;padding-top:14px}
+.expform .btn{display:inline-block;width:auto;padding:12px 18px;margin:0 6px 6px 0}
