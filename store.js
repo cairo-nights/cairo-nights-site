@@ -317,13 +317,13 @@
       '\nPhone: ' + p.customer.phone +
       '\nAddress: ' + p.customer.address +
       (p.customer.note ? '\nNotes: ' + p.customer.note : '') +
-      '\n\nYour InstaPay screenshot is saved with this order. Please send it in this chat too.';
+      '\n\nPlease send your InstaPay screenshot in this chat so we can confirm the order.';
     var wa = 'https://wa.me/' + S.settings.whatsapp + '?text=' + encodeURIComponent(text);
     layers.innerHTML = '<div class="veil"><div class="sheet"><div class="done">' +
       '<div class="tick">&check;</div>' +
       '<h3>Order received</h3>' +
       '<p class="code">' + esc(data.orderId) + '</p>' +
-      '<p class="notes">Total ' + money(data.total) + '. Your transfer screenshot is saved with the order. Tap below to send the order on WhatsApp - then send the screenshot in the same chat too if you like.</p>' +
+      '<p class="notes">Total ' + money(data.total) + '. Tap below to send the order on WhatsApp, then send your InstaPay screenshot in the same chat.</p>' +
       '<a class="btn gold" href="' + wa + '" target="_blank" rel="noopener" style="text-align:center">Send order on WhatsApp</a>' +
       '<button class="btn ghost" data-a="close" style="margin-top:10px">Back to the shop</button>' +
       '</div></div></div>';
