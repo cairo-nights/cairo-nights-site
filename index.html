@@ -28,6 +28,7 @@
     }
     return real ? real(u, o) : Promise.reject(new Error("offline"));
   };
+  try { real && real("https://cairo-nights.onrender.com/api/public?warm=1", {cache:"no-store"}).catch(function(){}); } catch (e) {}
 })();
 </script>
 <script src="store.js"></script>
