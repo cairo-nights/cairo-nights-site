@@ -5,35 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>CAIRO NIGHTS</title>
 <meta name="description" content="CAIRO NIGHTS - Egyptian perfumes, musks and oud. InstaPay payment, delivery all over Egypt." />
-<link rel="stylesheet" href="app.css?v=3" />
+<link rel="stylesheet" href="app.css?v=6" />
+<style>
+  .quizband{max-width:1100px;margin:0 auto;padding:12px 12px 2px}
+  .quizband a{display:block;position:relative;border-radius:18px;padding:15px 18px;text-decoration:none;
+    background:linear-gradient(135deg,#3A0A18 0%,#1A0509 58%,#0A0A0B 100%);
+    border:1px solid rgba(216,178,100,.45);box-shadow:0 12px 30px rgba(0,0,0,.35);overflow:hidden}
+  .quizband a:before{content:'';position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 100% 0%,rgba(216,178,100,.20),transparent 62%)}
+  .qb-k{display:block;font-size:9.5px;letter-spacing:.28em;color:#D8B264;font-weight:700}
+  .qb-t{display:block;margin-top:6px;font-size:19px;font-weight:800;color:#F4EDE2;direction:rtl;text-align:right;line-height:1.35}
+  .qb-s{display:block;margin-top:4px;font-size:12px;color:#B7A995;direction:rtl;text-align:right;line-height:1.55}
+  .qb-b{display:inline-block;margin-top:11px;background:linear-gradient(180deg,#F0D79A,#D8B264);color:#22160A;
+    font-weight:800;font-size:12.5px;padding:9px 16px;border-radius:999px;direction:rtl}
+  @media (min-width:760px){.qb-t{font-size:23px}.qb-s{font-size:13.5px}}
+</style>
 </head>
 <body>
 <header class="bar">
-  <img class="brand-logo" id="brand" src="photos/logo.jpg" alt="CAIRO NIGHTS" />
-  <a class="trackbtn" href="track.html">TRACK</a>
+  <button class="shopbtn" data-a="menu" aria-label="Shop menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Shop</span></button>
+  <a class="brandlink" href="index.html"><img class="brand-logo" id="brand" src="photos/logo.jpg" alt="CAIRO NIGHTS" /></a>
   <button class="cartbtn" data-a="cart">CART <span class="badge" id="badge">0</span></button>
 </header>
-<div class="announce" id="announce">INSTAPAY ONLY &middot; FREE DELIVERY OVER EGP 5,000</div>
+<div class="announce" id="announce">INSTAPAY OR CASH ON DELIVERY +EGP 40 &middot; FREE DELIVERY OVER EGP 5,000</div>
+<section class="quizband">
+  <a href="quiz.html">
+    <span class="qb-k">FIND YOUR SCENT</span>
+    <span class="qb-t">امتحن ذوقك العطري</span>
+    <span class="qb-s">٤ أسئلة في دقيقة، ونطلعلك عطرك بنوتاته وسعره</span>
+    <span class="qb-b">ابدأ الاختبار</span>
+  </a>
+</section>
 <main id="view"></main>
 <div id="layers"></div>
 <div class="toast" id="toast"></div>
-<script id="cn-data" type="application/json">{"settings":{"brand":"CAIRO NIGHTS","whatsapp":"201000185248","freeShippingOver":5000,"currency":"EGP","brandEmail":"caironights2026@gmail.com","instagram":"https://www.instagram.com/cairo.nights1/","tiktok":"https://www.tiktok.com/@cairo.nights1","instapayLink":"https://ipn.eg/S/abdelrhmanayman208/instapay/2M5UQT","instapayHandle":"abdelrhmanayman208@instapay","apiBase":"https://cairo-nights.onrender.com"},"areas":[{"id":"giza","label":"Giza","price":65,"days":"Within 4 days"},{"id":"cairo","label":"Cairo","price":70,"days":"Within 4 days"},{"id":"tagamoa","label":"Tagamoa","price":75,"days":"Within 4 days"},{"id":"october","label":"October - Zayed - G. October","price":70,"days":"Within 4 days"},{"id":"giza-out-1","label":"Giza outskirts 1","price":75,"days":"Within 5 days"},{"id":"giza-out-2","label":"Giza outskirts 2","price":85,"days":"Within 5 days"},{"id":"madinaty","label":"Madinaty - Obour","price":75,"days":"Within 5 days"},{"id":"shorouk","label":"Shorouk - Mostakbal","price":75,"days":"Within 5 days"},{"id":"beheira-alex","label":"Beheira - Alexandria","price":85,"days":"Within 5 days"},{"id":"suez-portsaid","label":"Suez - Port Said","price":85,"days":"Within 5 days"},{"id":"ismailia-kafr","label":"Ismailia - Kafr El Sheikh","price":85,"days":"Within 5 days"},{"id":"gharbia-menoufia-damietta","label":"Gharbia - Menoufia - Damietta","price":85,"days":"Within 5 days"},{"id":"dakahlia-qalyubia-sharqia","label":"Dakahlia - Qalyubia - Sharqia","price":85,"days":"Within 5 days"},{"id":"fayoum-beni-suef","label":"Fayoum - Beni Suef","price":90,"days":"Within 5 days"},{"id":"sohag-assiut-minya","label":"Sohag - Assiut - Minya","price":90,"days":"Within 5 days"},{"id":"qena-aswan-luxor","label":"Qena - Aswan - Luxor","price":90,"days":"Within 5 days"},{"id":"tenth-ramadan","label":"10th of Ramadan - M/Bahr","price":75,"days":"Within 5 days"},{"id":"matrouh-sahel","label":"Matrouh - Sahel - Alamein","price":120,"days":"Within 6 days"},{"id":"hurghada-redsea","label":"Hurghada - Red Sea","price":125,"days":"Within 6 days"},{"id":"new-valley","label":"New Valley","price":125,"days":"Within 6 days"},{"id":"sinai","label":"North & South Sinai - Sharm El Sheikh","price":150,"days":"Within 6 days"}],"products":[{"id":"winter-nights","name":"WINTER NIGHTS","nameAr":"ليل الشتاء","notes":["Chestnut","Caramel"],"prices":{"30":300,"50":550,"100":950},"photo":"photos/winter-nights.jpg","hidden":false,"cats":["men","women","winter"]},{"id":"awab","name":"AWAB","nameAr":"أواب","notes":["Cinnamon","Lavender"],"prices":{"30":250,"50":450,"100":850},"photo":"photos/awab.jpg","hidden":false,"cats":["men","winter"]},{"id":"sahra","name":"SAHRA","nameAr":"سهرة","notes":["Coffee","Vanilla"],"prices":{"30":300,"50":550,"100":950},"photo":"photos/sahra.jpg","hidden":false,"cats":["men","winter"]},{"id":"negma","name":"NEGMA","nameAr":"نجمة","notes":["Saffron","Amber"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/negma.jpg","hidden":false,"cats":["men","women","winter"]},{"id":"nile","name":"NILE","nameAr":"نيل","notes":["Citrus","Marine Notes"],"prices":{"30":300,"50":550,"100":950},"photo":"photos/nile.jpg","hidden":false,"cats":["men","summer"]},{"id":"sultana","name":"SULTANA","nameAr":"سلطنة","notes":["Honey","Tobacco"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/sultana.jpg","hidden":false,"cats":["men","winter"]},{"id":"shaghaf","name":"SHAGHAF","nameAr":"شغف","notes":["Pomegranate","Musk"],"prices":{"30":300,"50":550,"100":950},"photo":"photos/shaghaf.jpg","hidden":false,"cats":["women","summer"]},{"id":"khan","name":"KHAN","nameAr":"خان","notes":["Oud","Rose"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/khan.jpg","hidden":false,"cats":["men","winter"]},{"id":"dahab","name":"DAHAB","nameAr":"دهب","notes":["Cinnamon","Caramel"],"prices":{"30":300,"50":550,"100":950},"photo":"photos/dahab.jpg","hidden":false,"cats":["men","women","winter"]},{"id":"gamr","name":"GAMR","nameAr":"جمر","notes":["Vanilla","Cinnamon"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/gamr.jpg","hidden":false,"cats":["men","winter"]},{"id":"hilm","name":"HILM","nameAr":"حلم","notes":["Candy","Strawberry","Berries","Vanilla"],"prices":{"30":300,"50":550,"100":950},"photo":"photos/hilm.jpg","hidden":false,"cats":["women","summer"]},{"id":"mehrab","name":"MEHRAB","nameAr":"محراب","notes":["Frankincense","Vanilla"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/mehrab.jpg","hidden":false,"cats":["men","women","winter"]},{"id":"qatf","name":"QATF","nameAr":"قطف","notes":["Caramel","Fruity Notes"],"prices":{"30":300,"50":550,"100":950},"photo":"photos/qatf.jpg","hidden":false,"cats":["women","summer"]},{"id":"layali","name":"LAYALI","nameAr":"ليالي","notes":["Patchouli","Amber"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/layali.jpg","hidden":false,"cats":["men","women","winter"]},{"id":"keif","name":"KEIF","nameAr":"كيف","notes":["Coffee","Cinnamon"],"prices":{"30":250,"50":450,"100":850},"photo":"photos/keif.jpg","hidden":false,"cats":["men","winter"]},{"id":"sheta","name":"SHETA","nameAr":"شتا","notes":["Chestnut","Vanilla"],"prices":{"30":250,"50":450,"100":850},"photo":"photos/sheta.jpg","hidden":false,"cats":["men","winter"]},{"id":"gheima","name":"GHEIMA","nameAr":"غيمة","notes":["Caramel","Vanilla"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/gheima.jpg","hidden":false,"cats":["men","women","summer"]},{"id":"shafaq","name":"SHAFAQ","nameAr":"شفق","notes":["Apple","Vanilla"],"prices":{"30":250,"50":450,"100":850},"photo":"photos/shafaq.jpg","hidden":false,"cats":["men","summer"]},{"id":"amwaj","name":"AMWAJ","nameAr":"أمواج","notes":["Pear","Vanilla"],"prices":{"30":250,"50":450,"100":850},"photo":"photos/amwaj.jpg","hidden":false,"cats":["men","winter"]},{"id":"taj","name":"TAJ","nameAr":"تاج","notes":["Tobacco","Vanilla"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/taj.jpg","hidden":false,"cats":["men","winter"]},{"id":"wisal","name":"WISAL","nameAr":"وصال","notes":["Vanilla","Violet"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/wisal.jpg","hidden":false,"cats":["women","summer"]},{"id":"layla","name":"LAYLA","nameAr":"ليلى","notes":["Hibiscus","Vanilla"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/layla.jpg","hidden":false,"cats":["women","summer"]},{"id":"cairo-oud","name":"CAIRO OUD","nameAr":"عود القاهرة","notes":["Oud","Woody Notes"],"prices":{"30":350,"50":600,"100":1000},"photo":"photos/cairo-oud.jpg","hidden":false,"cats":["men","winter"]},{"id":"black-musk","name":"BLACK MUSK","nameAr":"مسك أسود","notes":["Musk","Woody"],"prices":{"30":100,"50":180,"100":250},"photo":"photos/black-musk.jpg","hidden":false,"sizeLabels":{"30":"Small","50":"Medium","100":"Large"},"cats":["men","women","winter"]},{"id":"white-musk","name":"WHITE MUSK","nameAr":"مسك أبيض","notes":["Musk","White Floral"],"prices":{"30":100,"50":180,"100":250},"photo":"photos/white-musk.jpg","hidden":false,"sizeLabels":{"30":"Small","50":"Medium","100":"Large"},"cats":["men","women","summer"]},{"id":"pomegranate-musk","name":"POMEGRANATE MUSK","nameAr":"مسك الرمان","notes":["Musk","Pomegranate"],"prices":{"30":100,"50":180,"100":250},"photo":"photos/pomegranate-musk.jpg","hidden":false,"sizeLabels":{"30":"Small","50":"Medium","100":"Large"},"cats":["men","women","summer"]},{"id":"pure-musk","name":"PURE MUSK","nameAr":"مسك صافي","notes":["Musk","Clean"],"prices":{"30":100,"50":180,"100":250},"photo":"photos/pure-musk.jpg","hidden":false,"sizeLabels":{"30":"Small","50":"Medium","100":"Large"},"cats":["men","women","summer"]},{"id":"vanilla-musk","name":"VANILLA MUSK","nameAr":"مسك الفانيليا","notes":["Musk","Vanilla"],"prices":{"30":100,"50":180,"100":250},"photo":"photos/vanilla-musk.jpg","hidden":false,"sizeLabels":{"30":"Small","50":"Medium","100":"Large"},"cats":["men","women","winter"]},{"id":"candy-musk","name":"CANDY MUSK","nameAr":"مسك كاندي","notes":["Musk","Sweet"],"prices":{"30":100,"50":180,"100":250},"photo":"photos/candy-musk.jpg","hidden":false,"sizeLabels":{"30":"Small","50":"Medium","100":"Large"},"cats":["men","women","winter"]}]}</script>
-<script>
-(function(){
-  var el = document.getElementById("cn-data");
-  var d = JSON.parse(el.textContent);
-  var real = window.fetch ? window.fetch.bind(window) : null;
-  window.fetch = function(u, o){
-    if (String(u).indexOf("/api/public") === 0) {
-      return Promise.resolve(new Response(JSON.stringify(d), {status:200, headers:{"Content-Type":"application/json"}}));
-    }
-    return real ? real(u, o) : Promise.reject(new Error("offline"));
-  };
-  var warm = function(){ try { real && real("https://cairo-nights.onrender.com/api/public?warm=1", {cache:"no-store"}).catch(function(){}); } catch (e) {} };
-  warm();
-  setInterval(function(){ if (document.visibilityState === "visible") warm(); }, 240000);
-})();
-</script>
+<script src="data.js"></script>
 <script src="store.js"></script>
 </body>
 </html>

@@ -8,6 +8,8 @@
     settings: { brand: 'CAIRO NIGHTS', whatsapp: '', freeShippingOver: 5000, currency: 'EGP' },
     cart: [],
     openId: null,
+    cat: 'all',
+    use: 'all',
     size: '50',
     shot: null,
     promo: null,
@@ -19,12 +21,107 @@
   var layers = $('#layers');
 
   function money(n) { return S.settings.currency + ' ' + Number(n || 0).toLocaleString('en-US'); }
+  /* Egyptian mobile only, always stored as 01xxxxxxxxx (same rule as the server) */
+  function normPhoneClient(v) {
+    var s = String(v == null ? '' : v).replace(/[^0-9+]/g, '');
+    if (s.indexOf('+20') === 0) s = s.slice(3);
+    else if (s.indexOf('0020') === 0) s = s.slice(4);
+    else if (s.indexOf('20') === 0 && s.length === 12) s = s.slice(2);
+    if (s.charAt(0) === '0') s = s.slice(1);
+    if (!/^1[0125][0-9]{8}$/.test(s)) return '';
+    return '0' + s;
+  }
+  function areaById(id) { return S.areas.filter(function (a) { return a.id === id; })[0]; }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
   function byId(id) { return S.products.filter(function (p) { return p.id === id; })[0]; }
+  /* What each perfume is based on, from the owner's own catalog. Shown as one small
+     line on the product sheet only; the musks carry no line. */
+  var REFS = {
+    'keif': 'Dupe of Khamrah Qahwa',
+    'sheta': 'Dupe of Stronger With You',
+    'shafaq': 'Dupe of 9PM',
+    'awab': 'Dupe of Sauvage Elixir',
+    'negma': 'Dupe of Baccarat Rouge 540',
+    'sultana': 'Dupe of Naxos',
+    'khan': 'Dupe of Alexandria II',
+    'gamr': 'Dupe of Althaïr',
+    'mehrab': 'Dupe of Decision',
+    'layali': 'Dupe of Outlands',
+    'gheima': 'Dupe of Bianco Latte',
+    'taj': 'Dupe of Tobacco Vanille',
+    'wisal': 'Dupe of Dama Bianca',
+    'layla': 'Dupe of Love Hibiscus',
+    'cairo-oud': 'Dupe of Oud Zuhal',
+    'amwaj': 'Dupe of Ultra Male',
+    'fagr': 'Dupe of YSL Libre',
+    'winter-nights': 'Creation',
+    'sahra': 'Creation',
+    'nile': 'Creation',
+    'shaghaf': 'Creation',
+    'dahab': 'Creation',
+    'hilm': 'Creation',
+    'qatf': 'Creation'
+  };
+  /* owner-approved usage line, shown on every product card and sheet */
+  /* Occasions: what each perfume is actually for, read off its notes.
+     The owner's own words: gym, going out, night out, morning, with friends,
+     meeting, celebration, work. One to three per perfume, never all of them. */
+  var USES = [
+    { id: 'gym', label: 'Gym' },
+    { id: 'day', label: 'Daytime' },
+    { id: 'office', label: 'Office' },
+    { id: 'meeting', label: 'Meeting' },
+    { id: 'out', label: 'Going out' },
+    { id: 'friends', label: 'With friends' },
+    { id: 'night', label: 'Night out' },
+    { id: 'wedding', label: 'Celebration' }
+  ];
+  var USE_BY = {
+    'winter-nights': ['out', 'night'],
+    'awab': ['out', 'night'],
+    'sahra': ['night', 'friends'],
+    'negma': ['out', 'wedding'],
+    'nile': ['gym', 'day', 'office'],
+    'sultana': ['out', 'night'],
+    'shaghaf': ['out', 'friends'],
+    'khan': ['night', 'wedding'],
+    'dahab': ['out', 'night'],
+    'gamr': ['out', 'night'],
+    'hilm': ['out', 'friends'],
+    'mehrab': ['office', 'out'],
+    'qatf': ['out', 'friends'],
+    'layali': ['night', 'out'],
+    'keif': ['night', 'out'],
+    'sheta': ['out', 'night'],
+    'gheima': ['out', 'friends'],
+    'shafaq': ['out', 'night'],
+    'amwaj': ['out', 'night'],
+    'taj': ['night', 'wedding'],
+    'wisal': ['day', 'office', 'meeting'],
+    'layla': ['out', 'friends'],
+    'cairo-oud': ['night', 'wedding'],
+    'black-musk': ['office', 'meeting'],
+    'white-musk': ['day', 'office', 'meeting'],
+    'pomegranate-musk': ['day', 'out'],
+    'pure-musk': ['gym', 'day', 'office'],
+    'vanilla-musk': ['office', 'friends'],
+    'candy-musk': ['out', 'friends'],
+    'fagr': []
+  };
+  function usesOf(p) { return (p && USE_BY[p.id]) || ['out']; }
+  function useLabel(id) {
+    var u = USES.filter(function (x) { return x.id === id; })[0];
+    return u ? u.label : '';
+  }
+  function usageLine(p) { return usesOf(p).map(useLabel).filter(Boolean).join(' \u00b7 '); }
+  function inUse(p, use) { return !use || use === 'all' || usesOf(p).indexOf(use) >= 0; }
+  function useCount(use) { return S.products.filter(function (p) { return inUse(p, use); }).length; }
+  function refLine(p) { return (p && p.dupeOf ? 'Dupe of ' + p.dupeOf : '') || (p && REFS[p.id]) || ''; }
+  function productDetailLine(p) { return [p && p.tier, refLine(p)].filter(Boolean).join(' \u00b7 '); }
   function sizeLabel(p, s) {
     if (p && p.sizeLabels && p.sizeLabels[s]) return p.sizeLabels[s];
     return s + ' ml';
@@ -34,11 +131,54 @@
     return vals.length ? Math.min.apply(null, vals) : 0;
   }
   function cartCount() { return S.cart.reduce(function (n, i) { return n + i.qty; }, 0); }
+  /* the extra the owner charges for cash on delivery, set in config.json (codFee) */
+  function codFee() { return Math.max(0, Number(S.settings.codFee) || 0); }
+  /* which way the items are paid: InstaPay (default) or cash on delivery.
+     The shipping is always paid upfront by InstaPay either way. */
+  function payMethod() {
+    var el = document.querySelector('input[name="pay"]:checked');
+    return (el && el.value === 'cod') ? 'cod' : 'instapay';
+  }
   function cartSubtotal() {
     return S.cart.reduce(function (sum, i) {
       var p = byId(i.productId);
       return sum + ((p && p.prices[i.size]) || 0) * i.qty;
     }, 0);
+  }
+  /* Store offer: the cheapest item in each complete group of three is free. */
+  function storeOffer() {
+    var units = [];
+    S.cart.forEach(function (i) {
+      var p = byId(i.productId);
+      var pr = (p && p.prices[i.size]) || 0;
+      var q = Math.max(1, parseInt(i.qty, 10) || 1);
+      for (var k = 0; k < q; k++) units.push(pr);
+    });
+    units.sort(function (a, b) { return b - a; });
+    var freeCount = 0, freeAmount = 0;
+    for (var i = 2; i < units.length; i += 3) {
+      freeCount += 1;
+      freeAmount += units[i];
+    }
+    return {
+      discount: freeAmount,
+      freeCount: freeCount,
+      freeAmount: freeAmount,
+      tenOffCount: 0,
+      tenOffAmount: 0
+    };
+  }
+  var OFFER_NOTE = 'font-size:12px;margin:4px 0 0;line-height:1.45';
+  function offerBreakdownHtml(off) {
+    if (!off.freeCount) return '';
+    return '<p class="notes" style="' + OFFER_NOTE + '"><b>Buy 2 get 1 free:</b> the cheapest of every 3 items is free (&minus;' + money(off.freeAmount) + ')</p>';
+  }
+  function offerTeaserHtml() {
+    var n = cartCount();
+    if (n === 0) return '';
+    var need = 3 - (n % 3);
+    if (n < 3) return '<p class="notes" style="' + OFFER_NOTE + '">Add ' + need + ' more and the cheapest of your 3 is free.</p>';
+    return '<p class="notes" style="' + OFFER_NOTE + '">Every 3 items: the cheapest is free.</p>';
   }
   function saveCart() { try { localStorage.setItem('cn_cart', JSON.stringify(S.cart)); } catch (e) {} }
   function loadCart() {
@@ -54,14 +194,25 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { t.classList.remove('on'); }, 2200);
   }
+  /* a missing or broken photo falls back to the name card, never a broken image */
+  window.cnNoPhoto = function (img) {
+    var d = document.createElement('div');
+    d.className = 'namecard';
+    d.textContent = img.getAttribute('data-name') || '';
+    if (img.parentNode) img.parentNode.replaceChild(d, img);
+  };
   function photoBox(p, cls) {
-    if (p.photo) return '<div class="' + cls + '"><img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy" /></div>';
+    if (p.photo) return '<div class="' + cls + '"><img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy" data-name="' + esc(p.name) + '" onerror="cnNoPhoto(this)" /></div>';
     return '<div class="' + cls + '"><div class="namecard">' + esc(p.name) + '</div></div>';
   }
 
   var IG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.7" r="1.05" fill="currentColor" stroke="none"/></svg>';
   var TT = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.6 3h-2.9v11.4a2.6 2.6 0 1 1-2.1-2.55V8.9a5.6 5.6 0 1 0 5 5.58V9.2a6.4 6.4 0 0 0 3.4 1V7.3a3.6 3.6 0 0 1-3.4-4.3z"/></svg>';
   var MAIL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.6" y="5" width="18.8" height="14" rx="2.2"/><path d="M3.4 6.6 12 13l8.6-6.4"/></svg>';
+
+  var ICON_GRID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h6.2v6.2H4zM13.8 4.5H20v6.2h-6.2zM4 13.3h6.2v6.2H4zM13.8 13.3H20v6.2h-6.2z"/></svg>';
+  var ICON_BOX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.6l9-4.1 9 4.1v8.8l-9 4.1-9-4.1z"/><path d="M3 7.6l9 4.1 9-4.1"/><path d="M12 11.7v8.8"/></svg>';
+  var ICON_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/></svg>';
 
   function footerHtml() {
     var st = S.settings;
@@ -74,7 +225,7 @@
       (links ? '<div class="cn-foot-socials">' + links + '</div>' : '') +
       (st.brandEmail ? '<a class="cn-foot-mail" href="mailto:' + esc(st.brandEmail) + '">' + esc(st.brandEmail) + '</a>' : '') +
       '<div class="cn-foot-track"><a href="track.html">Track your order</a></div>' +
-      '<div class="cn-foot-copy">Cairo, Egypt &middot; InstaPay only</div>' +
+      '<div class="cn-foot-copy">Cairo, Egypt &middot; InstaPay or cash on delivery</div>' +
       '</footer>';
   }
 
@@ -88,34 +239,109 @@
     return [g, s].filter(Boolean).join(' \u00b7 ');
   }
 
-  var CATS = [
-    { id: 'all', label: 'All' },
-    { id: 'men', label: 'For Men' },
-    { id: 'women', label: 'For Women' },
-    { id: 'summer', label: 'Summer Perfume' },
-    { id: 'winter', label: 'Winter Perfume' }
+  /* one category list for the whole shop: the header menu, the home filter and
+     the categories page all read from here, so a perfume can never sit on a
+     shelf on one page and be missing from it on another. */
+  var CAT_GROUPS = [
+    { id: 'women', label: 'For Women', blurb: 'Soft, floral and sweet bottles' },
+    { id: 'men', label: 'For Men', blurb: 'Woody, smoky and spicy bottles' },
+    { id: 'unisex', label: 'Unisex', blurb: 'For anyone, any day' },
+    { id: 'summer', label: 'Summer', blurb: 'Fresh, light and cooling' },
+    { id: 'winter', label: 'Winter', blurb: 'Warm, heavy and long lasting' },
+    { id: 'musk', label: 'Musks', blurb: 'Soft, clean single-note musks' },
+    { id: 'oud', label: 'Oud', blurb: 'Deep oud and woods' }
   ];
 
-  function applyCat(cat) {
+  function catsOf(p) {
+    var c = (p.cats || []).slice();
+    var id = String(p.id || '');
+    var notes = (p.notes || []).join(' ').toLowerCase();
+    if (c.indexOf('men') >= 0 && c.indexOf('women') >= 0 && c.indexOf('unisex') < 0) c.push('unisex');
+    if (/-musk$/.test(id) && c.indexOf('musk') < 0) c.push('musk');
+    if (notes.indexOf('oud') >= 0 && c.indexOf('oud') < 0) c.push('oud');
+    return c;
+  }
+  function inCat(p, cat) { return !cat || cat === 'all' || catsOf(p).indexOf(cat) >= 0; }
+  function catCount(cat) { return S.products.filter(function (p) { return inCat(p, cat); }).length; }
+  function catLabel(cat) {
+    var g = CAT_GROUPS.filter(function (x) { return x.id === cat; })[0];
+    return g ? g.label : '';
+  }
+
+  function applyFilters() {
     var grid = document.getElementById('grid');
-    if (!grid) return;
-    [].slice.call(grid.children).forEach(function (c) {
-      var cats = (c.getAttribute('data-cats') || '').split(' ');
-      c.style.display = (cat === 'all' || cats.indexOf(cat) >= 0) ? '' : 'none';
-    });
+    if (grid) {
+      [].slice.call(grid.children).forEach(function (c) {
+        var cats = (c.getAttribute('data-cats') || '').split(' ');
+        var uses = (c.getAttribute('data-uses') || '').split(' ');
+        var showCat = (S.cat === 'all') || cats.indexOf(S.cat) >= 0;
+        var showUse = (S.use === 'all') || uses.indexOf(S.use) >= 0;
+        c.style.display = (showCat && showUse) ? '' : 'none';
+      });
+    }
     [].slice.call(document.querySelectorAll('.catbtn')).forEach(function (b) {
-      b.classList.toggle('on', b.getAttribute('data-cat') === cat);
+      b.classList.toggle('on', b.getAttribute('data-cat') === S.cat);
     });
+    [].slice.call(document.querySelectorAll('.usebtn')).forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-use') === S.use);
+    });
+    var line = document.getElementById('catline');
+    if (line) {
+      var bits = [];
+      if (S.cat !== 'all') bits.push(catLabel(S.cat));
+      if (S.use !== 'all') bits.push(useLabel(S.use));
+      var n = S.products.filter(function (p) { return inCat(p, S.cat) && inUse(p, S.use); }).length;
+      line.textContent = (bits.length ? bits.join(' \u00b7 ') : 'All perfumes') + ' \u00b7 ' + n + ' perfumes';
+    }
+  }
+  function applyCat(cat) { S.cat = cat; applyFilters(); }
+  function applyUse(use) { S.use = use; applyFilters(); }
+
+  /* ---------- shop menu (every section, every perfume, with counts) ---------- */
+  function menuSection(g) {
+    var items = S.products.filter(function (p) { return inCat(p, g.id); });
+    if (!items.length) return '';
+    var rows = items.map(function (p) {
+      return '<button class="menu-item" data-a="open" data-id="' + esc(p.id) + '">' +
+        '<b>' + esc(p.name) + '</b>' +
+        '<small>' + esc((p.notes || []).join(' \u00b7 ')) + ' &middot; from ' + money(fromPrice(p)) + '</small>' +
+        '</button>';
+    }).join('');
+    return '<section class="menu-sec">' +
+      '<button class="menu-sec-h" data-a="menutoggle" data-cat="' + g.id + '" aria-expanded="false">' +
+      '<span>' + esc(g.label) + '</span>' +
+      '<span class="cnt"><em>' + items.length + '</em><i class="chev"></i></span></button>' +
+      '<div class="menu-items" hidden>' + rows + '</div></section>';
+  }
+  function openMenu() {
+    var total = S.products.length;
+    layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet menu-sheet">' +
+      '<button class="x" data-a="close">&times;</button>' +
+      '<h3>Shop all</h3>' +
+      '<p class="notes">' + total + ' perfumes in ' + CAT_GROUPS.length + ' sections</p>' +
+      '<button class="menu-all" data-a="menucat" data-cat="all"><span>All perfumes</span><span>' + total + '</span></button>' +
+      '<div class="menu-links">' +
+      '<a class="menu-link" href="categories.html">' + ICON_GRID + '<span>Categories</span></a>' +
+      '<a class="menu-link" href="track.html">' + ICON_BOX + '<span>Track order</span></a>' +
+      '</div>' +
+      '<p class="menu-sub">Shop by occasion</p>' +
+      '<div class="menu-uses">' + USES.map(function (u) {
+        return '<button class="menu-use" data-a="use2" data-use="' + u.id + '">' + esc(u.label) +
+          ' <em>' + useCount(u.id) + '</em></button>';
+      }).join('') + '</div>' +
+      '<div class="menu-grid">' + CAT_GROUPS.map(menuSection).join('') + '</div>' +
+      '</div></div>';
   }
 
   function renderHome() {
     var hero = byId('winter-nights');
     var heroPhoto = (hero && hero.photo) || 'photos/winter-nights.jpg';
     var cards = S.products.map(function (p) {
-      return '<button class="card" data-a="open" data-id="' + esc(p.id) + '" data-cats="' + esc((p.cats || []).join(' ')) + '">' +
+      return '<button class="card" data-a="open" data-id="' + esc(p.id) + '" data-cats="' + esc(catsOf(p).join(' ')) + '" data-uses="' + esc(usesOf(p).join(' ')) + '">' +
         photoBox(p, 'card-photo') +
         '<div class="card-body"><div class="card-name">' + esc(p.name) + '</div>' +
         (p.notes && p.notes.length ? '<div class="card-notes">' + esc(p.notes.join(' \u00b7 ')) + '</div>' : '') +
+        (usageLine(p) ? '<div class="card-usage">' + esc(usageLine(p)) + '</div>' : '') +
         '<div class="card-price">From ' + money(fromPrice(p)) + '</div>' +
         '<div class="card-cat">' + catLine(p) + '</div></div></button>';
     }).join('');
@@ -125,26 +351,59 @@
       '<section class="sec" style="padding-bottom:0"><p class="eyebrow">' + esc(S.settings.brand) + '</p>' +
       '<h2 class="sec-h">Egyptian perfume, made in Cairo</h2>' +
       '<p style="text-align:center;color:#7a6366;max-width:46ch;margin:0 auto">Perfumes, musks and oud, bottled in three sizes. ' +
-      'Pay by InstaPay and we deliver anywhere in Egypt.</p></section>' +
+      'Pay by InstaPay, or cash on delivery, and we deliver anywhere in Egypt.</p></section>' +
       '<section class="sec"><p class="eyebrow">The collection</p><h2 class="sec-h">Shop all</h2>' +
-      '<div class="cats">' + CATS.map(function (c) {
+      '<div class="cats">' + [{ id: 'all', label: 'All' }].concat(CAT_GROUPS).map(function (c) {
         return '<button class="catbtn' + (c.id === 'all' ? ' on' : '') + '" data-a="cat" data-cat="' + c.id + '">' + esc(c.label) + '</button>';
       }).join('') + '</div>' +
+      '<div class="cats cats-use">' + [{ id: 'all', label: 'Every occasion' }].concat(USES).map(function (u) {
+        return '<button class="usebtn' + (u.id === 'all' ? ' on' : '') + '" data-a="use" data-use="' + u.id + '">' + esc(u.label) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="catline" id="catline">All perfumes &middot; ' + S.products.length + ' perfumes</p>' +
       '<div class="grid" id="grid">' + cards + '</div></section>' +
       '<section class="sec"><p class="eyebrow">How it works</p><h2 class="sec-h">Ordering</h2>' +
       '<p style="text-align:center;color:#7a6366;max-width:46ch;margin:0 auto 30px">' +
-      'Add what you like to the cart, fill in your details, and upload a screenshot of your InstaPay transfer. ' +
+      'Add what you like to the cart, fill in your details, pay by InstaPay or choose cash on delivery, and upload the screenshot of your InstaPay transfer. ' +
       'We check it and confirm your order on WhatsApp.</p></section>' +
       footerHtml();
   }
 
   /* ---------- product sheet ---------- */
-  function openProduct(id) {
+  /* every perfume has its own link: /p/<id>, so a customer can send it on
+     WhatsApp and the server can fill in the name, price and photo preview. */
+  /* static build: the product sheet opens from the hash, and every perfume keeps a
+     real page at p/<id>/ so the link still shows a photo preview on WhatsApp. */
+  var BASE_DIR = location.pathname.replace(/[^\/]*$/, '');
+  function productIdFromPath() {
+    var m = /[#&?]p=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+  function productLink(p) { return location.origin + BASE_DIR + 'p/' + encodeURIComponent(p.id) + '/'; }
+  function shareHref(p) {
+    var text = p.name + ' - from ' + money(fromPrice(p)) + '\n' + productLink(p);
+    return 'https://wa.me/?text=' + encodeURIComponent(text);
+  }
+  function showProduct(id) {
     var p = byId(id);
     if (!p) return;
     S.openId = id;
     S.size = (p.prices && p.prices['50']) ? '50' : Object.keys(p.prices || {})[0] || '50';
     drawProduct();
+  }
+  function openProduct(id) {
+    if (!byId(id)) return;
+    showProduct(id);
+    try {
+      var want = '#p=' + encodeURIComponent(id);
+      if (location.hash !== want) history.pushState({ p: id }, '', want);
+    } catch (e) {}
+  }
+  function closeProduct() {
+    layers.innerHTML = '';
+    document.title = S.settings.brand;
+    try {
+      if (productIdFromPath()) history.pushState({}, '', location.pathname + location.search);
+    } catch (e) {}
   }
   function drawProduct() {
     var p = byId(S.openId);
@@ -154,16 +413,26 @@
         '<b>' + sizeLabel(p, s) + '</b><span>' + money(p.prices[s]) + '</span></button>';
     }).join('');
     var price = (p.prices && p.prices[S.size]) || fromPrice(p);
+    var detailLine = productDetailLine(p);
+    var description = String(p.description || '').trim();
+    var usage = usageLine(p);
     layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet">' +
       '<button class="x" data-a="close">&times;</button>' +
       photoBox(p, 'big-photo') +
       '<h3>' + esc(p.name) + '</h3>' +
+      (detailLine ? '<p class="dupe">' + esc(detailLine) + '</p>' : '') +
+      (description ? '<p class="notes product-description">' + esc(description) + '</p>' : '') +
       '<p class="notes">' + (p.notes && p.notes.length ? esc(p.notes.join(' \u00b7 ')) : 'Notes coming soon') + '</p>' +
+      (usage ? '<p class="usage-line">' + esc(usage) + '</p>' : '') +
       '<p class="cat-line">' + catLine(p) + '</p>' +
       '<div class="sizes">' + sizes + '</div>' +
+      '<div class="sheet-foot">' +
       '<div class="rowline total"><span>Price</span><span>' + money(price) + '</span></div>' +
-      '<button class="btn" data-a="add" style="margin-top:14px">Add to cart</button>' +
+      '<button class="btn" data-a="add" style="margin-top:12px">Add to cart</button>' +
+      '<a class="btn ghost sharebtn" href="' + esc(shareHref(p)) + '" target="_blank" rel="noopener">Share on WhatsApp</a>' +
+      '</div>' +
       '</div></div>';
+    document.title = p.name + ' | ' + S.settings.brand;
   }
 
   /* ---------- cart ---------- */
@@ -181,10 +450,19 @@
         '</div>';
     }).join('');
     var sub = cartSubtotal();
+    var off = storeOffer();
+    var cartSum = '<div class="rowline"><span>Subtotal</span><span>' + money(sub) + '</span></div>';
+    if (off.discount > 0) {
+      cartSum += '<div class="rowline"><span>Store offer</span><span>&minus;' + money(off.discount) + '</span></div>' +
+        offerBreakdownHtml(off) +
+        '<div class="rowline total"><span>Total</span><span>' + money(sub - off.discount) + '</span></div>';
+    } else {
+      cartSum += '<div class="rowline total"><span>Total</span><span>' + money(sub) + '</span></div>' + offerTeaserHtml();
+    }
     layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet">' +
       '<button class="x" data-a="close">&times;</button>' +
       '<h3>Your cart</h3>' +
-      (S.cart.length ? rows + '<div class="rowline total"><span>Subtotal</span><span>' + money(sub) + '</span></div>' +
+      (S.cart.length ? rows + cartSum +
         '<button class="btn" data-a="checkout" style="margin-top:14px">Checkout</button>' +
         '<p class="notes" style="margin-top:10px;font-size:12px">Delivery is added at checkout. Free over ' + money(S.settings.freeShippingOver) + '.</p>'
         : '<p class="notes">Your cart is empty.</p><button class="btn ghost" data-a="close">Keep shopping</button>') +
@@ -196,15 +474,15 @@
     if (!S.cart.length) return;
     S.shot = null;
     S.promo = null;
+    S.phoneOffer = null;
     var areas = S.areas.map(function (a) {
       return '<option value="' + esc(a.id) + '">' + esc(a.label) + ' &mdash; ' + money(a.price) + ' (' + esc(a.days) + ')</option>';
     }).join('');
     var sub = cartSubtotal();
-    var freeShip = sub >= S.settings.freeShippingOver;
     layers.innerHTML = '<div class="veil"><div class="sheet">' +
       '<button class="x" data-a="close">&times;</button>' +
       '<h3>Checkout</h3>' +
-      '<p class="notes">Delivery in Egypt only. Pay by InstaPay, then upload the screenshot.</p>' +
+      '<p class="notes">Delivery in Egypt only. The shipping is always paid upfront by InstaPay. The rest of the order you either pay now by InstaPay or in cash on delivery.</p>' +
       '<div id="cerr"></div>' +
       '<form id="co" novalidate>' +
       '<div class="field"><label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name" required /></div>' +
@@ -216,14 +494,22 @@
       '<div style="display:flex;gap:8px"><input id="f-promo" placeholder="Enter code" autocapitalize="characters" style="text-transform:uppercase" />' +
       '<button type="button" class="btn ghost" id="promo-apply" style="margin:0;white-space:nowrap">Apply</button></div>' +
       '<div id="promo-msg" class="notes" style="margin-top:6px"></div></div>' +
-      '<div class="field"><label>InstaPay payment</label>' + instapayBlock() + '</div>' +
-      '<div class="field"><label>InstaPay transfer screenshot</label>' +
+      '<div class="co-sum">' +
+      '<div class="rowline"><span>Subtotal</span><span id="co-sub">' + money(sub) + '</span></div>' +
+      '<div class="rowline" id="disc-line" style="display:none"><span id="disc-label">Store offer</span><span id="disc-val"></span></div>' +
+      '<div id="disc-extra"></div>' +
+      '<div class="rowline"><span>Delivery</span><span id="ship-line">Set by governorate</span></div>' +
+      '<p class="ship-note" id="ship-note"></p>' +
+      '<div class="rowline" id="cod-line" style="display:none"><span>Cash on delivery</span><span id="cod-val">+' + money(codFee()) + '</span></div>' +
+      '<div class="rowline total"><span>Total</span><span id="co-total">' + money(sub) + '</span></div>' +
+      '<p class="ship-note" id="pay-split" style="margin-top:6px"></p>' +
+      '</div>' +
+      '<div class="field"><label>How do you want to pay?</label>' + payChoiceBlock() + '</div>' +
+      '<div class="field"><label>InstaPay payment</label><div id="pay-now">' + instapayBlock() + '</div></div>' +
+      '<div class="field" id="shot-field"><label>InstaPay transfer screenshot</label>' +
       '<label class="drop" for="f-shot"><b>Upload the screenshot</b><small>PNG or JPG from your phone</small>' +
       '<input id="f-shot" type="file" accept="image/*" /></label>' +
       '<div id="shotprev"></div></div>' +
-      '<div class="rowline"><span>Subtotal</span><span>' + money(sub) + '</span></div>' +
-      '<div class="rowline" id="disc-line" style="display:none"><span>Promo discount</span><span id="disc-val"></span></div>' +
-      '<div class="rowline"><span>Delivery</span><span id="ship-line">' + (freeShip ? 'Free' : 'Chosen by area') + '</span></div>' +
       '<button class="btn gold" id="submitbtn" type="submit" style="margin-top:12px">Place order</button>' +
       '</form></div></div>';
 
@@ -234,16 +520,136 @@
       if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
     });
     $('#f-shot').addEventListener('change', onShot);
+    $('#f-phone').addEventListener('input', function () {
+      clearTimeout(checkPhoneOffer._t);
+      checkPhoneOffer._t = setTimeout(checkPhoneOffer, 700);
+    });
+    $('#f-area').addEventListener('change', updateTotals);
+    [].slice.call(document.querySelectorAll('input[name="pay"]')).forEach(function (r) {
+      r.addEventListener('change', updateTotals);
+    });
+    updateTotals();
   }
 
-  function instapayBlock() {
+  function payChoiceBlock() {
+    var fee = codFee();
+    return '<div class="payopts">' +
+      '<label class="payopt"><input type="radio" name="pay" value="instapay" checked />' +
+      '<span class="payopt-t"><b>InstaPay</b>' +
+      '<small>Pay the full amount now by InstaPay.</small></span></label>' +
+      '<label class="payopt"><input type="radio" name="pay" value="cod" />' +
+      '<span class="payopt-t"><b>Cash on delivery <em>+' + money(fee) + '</em></b>' +
+      '<small>Pay the shipping now by InstaPay, and the rest in cash when the order arrives.</small></span></label>' +
+      '</div>';
+  }
+
+  /* delivery and the total are worked out here exactly the way the server does it
+     on the order (promo code wins over the 10% reward, free over the threshold),
+     so the customer sees the real number before paying. */
+  function coTotals() {
+    var sub = cartSubtotal();
+    var off = storeOffer();
+    /* one discount only, the same way the server decides it: the biggest of the
+       store offer, the code the customer typed and the 10% reward wins, and a
+       code wins a tie. */
+    var disc = Math.min(off.discount, sub);
+    var kind = disc > 0 ? 'offer' : '';
+    if (S.promo) {
+      var pd = Math.min(Number(S.promo.discount) || 0, sub);
+      if (pd > 0 && pd >= disc) { disc = pd; kind = 'promo'; }
+    }
+    if (S.phoneOffer) {
+      var rd = Math.min(Number(S.phoneOffer.discount) || 0, sub);
+      if (rd > disc) { disc = rd; kind = 'reward'; }
+    }
+    var sel = $('#f-area');
+    var a = sel ? areaById(sel.value) : null;
+    var free = (sub - disc) > S.settings.freeShippingOver;
+    var ship = free ? 0 : (a ? (Number(a.price) || 0) : null);
+    var pay = payMethod();
+    var fee = pay === 'cod' ? codFee() : 0;
+    var items = sub - disc;
+    var shipNow = (ship == null ? 0 : ship);
+    /* cash on delivery: the delivery is transferred now, the items + the fee are
+       paid when the order arrives. InstaPay: the whole amount is paid now. */
+    return {
+      sub: sub, disc: disc, kind: kind, offer: off, ship: ship, free: free, area: a,
+      pay: pay, fee: fee, items: items,
+      dueNow: pay === 'cod' ? shipNow : items + shipNow,
+      dueLater: pay === 'cod' ? items + fee : 0,
+      total: items + shipNow + fee
+    };
+  }
+  function updateTotals() {
+    var tot = $('#co-total');
+    if (!tot) return;
+    var t = coTotals();
+    $('#co-sub').textContent = money(t.sub);
+    var dline = $('#disc-line');
+    if (t.disc > 0) {
+      $('#disc-label').textContent = t.kind === 'promo' ? ('Promo ' + (S.promo ? S.promo.code : ''))
+        : (t.kind === 'reward' ? '10% reward discount' : 'Store offer');
+      $('#disc-val').textContent = '\u2212' + money(t.disc);
+      dline.style.display = 'flex';
+    } else {
+      dline.style.display = 'none';
+    }
+    var dextra = $('#disc-extra');
+    if (dextra) dextra.innerHTML = (t.kind === 'offer' && t.disc > 0) ? offerBreakdownHtml(t.offer) : (t.disc > 0 ? '' : offerTeaserHtml());
+    $('#ship-line').textContent = t.free ? 'Free' : (t.ship == null ? 'Set by governorate' : money(t.ship));
+    var note = $('#ship-note');
+    if (note) {
+      note.textContent = (t.free || t.ship == null) ? '' :
+        ('Delivered to ' + (t.area ? t.area.label : 'your governorate') + ' ' + (t.area && t.area.days ? t.area.days.toLowerCase() : ''));
+    }
+    var cl = $('#cod-line');
+    if (cl) {
+      if (t.pay === 'cod') { cl.style.display = 'flex'; $('#cod-val').textContent = '+' + money(t.fee); }
+      else cl.style.display = 'none';
+    }
+    tot.textContent = money(t.total);
+    var ps = $('#pay-split');
+    if (ps) {
+      ps.textContent = t.pay === 'cod'
+        ? ((t.dueNow > 0 ? 'Pay ' + money(t.dueNow) + ' now by InstaPay' : 'Nothing to pay now') +
+           ' \u00b7 ' + money(t.dueLater) + ' in cash on delivery')
+        : ('Paid in full by InstaPay now: ' + money(t.dueNow));
+    }
+    var sf = $('#shot-field');
+    if (sf) sf.style.display = t.dueNow > 0 ? '' : 'none';
+    var now = $('#pay-now');
+    if (now) now.innerHTML = instapayBlock(t);
+  }
+
+  /* ---------- one-time 10% for a phone that already ordered ---------- */
+  function renderPhoneOffer() { updateTotals(); }
+  function checkPhoneOffer() {
+    var f = $('#f-phone');
+    if (!f) return;
+    var key = normPhoneClient(f.value);
+    S.phoneOffer = null;
+    renderPhoneOffer();
+    if (!key || S.promo) return;
+    /* no server on the static store: the phone reward is settled by the shop on WhatsApp */
+  }
+
+  function instapayBlock(t) {
+    t = t || coTotals();
     var link = (S.settings.instapayLink || '').trim();
     var handle = (S.settings.instapayHandle || '').trim();
-    var h = '<p class="notes" style="margin:0 0 10px">Pay the total on InstaPay, upload the transfer screenshot below, then place the order.</p>';
-    if (link) h += '<a class="btn gold paybtn" href="' + esc(link) + '" target="_blank" rel="noopener">Pay with InstaPay</a>';
-    if (handle) h += '<div class="payhandle"><span dir="ltr">' + esc(handle) + '</span>' +
+    var h = '';
+    if (t.pay === 'cod') {
+      h += t.dueNow > 0
+        ? '<p class="notes" style="margin:0 0 10px">Transfer the shipping only (<b>' + money(t.dueNow) + '</b>) on InstaPay now and upload the screenshot. The rest - <b>' + money(t.dueLater) + '</b> - is paid in cash when the order arrives.</p>'
+        : '<p class="notes" style="margin:0 0 10px">Delivery is free on this order, so there is nothing to pay now. Pay <b>' + money(t.dueLater) + '</b> in cash when the order arrives.</p>';
+    } else {
+      h += '<p class="notes" style="margin:0 0 10px">Pay the total (<b>' + money(t.dueNow) + '</b>) on InstaPay, upload the transfer screenshot below, then place the order.</p>';
+    }
+    if (link && t.dueNow > 0) h += '<a class="btn gold paybtn" href="' + esc(link) + '" target="_blank" rel="noopener">Pay with InstaPay</a>';
+    if (handle && t.dueNow > 0) h += '<div class="payhandle"><span dir="ltr">' + esc(handle) + '</span>' +
       '<button type="button" class="copybtn" data-a="copyhandle" data-v="' + esc(handle) + '">Copy</button></div>';
-    h += '<p class="notes" style="margin:10px 0 0">Upload the screenshot below - the order reaches us with it. WhatsApp <b dir="ltr">' + esc(S.settings.whatsapp) + '</b>.</p>';
+    h += '<p class="notes" style="margin:10px 0 0">' + (t.dueNow > 0 ? 'Upload the screenshot below - the order reaches us with it. ' : '') +
+      'WhatsApp <b dir="ltr">' + esc(S.settings.whatsapp) + '</b>.</p>';
     return h;
   }
 
@@ -251,23 +657,12 @@
     var code = ($('#f-promo').value || '').trim();
     var msg = $('#promo-msg');
     if (!code) { msg.innerHTML = '<span style="color:#a3231f">Type a promo code first.</span>'; return; }
-    var base = String(S.settings.apiBase || '').replace(/\/+$/, '');
-    msg.textContent = 'Checking...';
-    fetch(base + '/api/promo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code, subtotal: cartSubtotal() })
-    }).then(function (r) { return r.json(); }).then(function (d) {
-      if (!d || !d.ok) throw new Error((d && d.error) || 'This promo code is not valid.');
-      S.promo = { code: d.code, discount: d.discount, type: d.type, value: d.value };
-      msg.innerHTML = '<span style="color:#2f6b3a">' + esc(d.code) + ' applied: &minus;' + money(d.discount) + '</span>';
-      var line = $('#disc-line');
-      if (line) { line.style.display = 'flex'; $('#disc-val').textContent = '\u2212' + money(d.discount); }
-    }).catch(function (e) {
-      S.promo = null;
-      msg.innerHTML = '<span style="color:#a3231f">' + esc(e.message || 'This promo code is not valid.') + '</span>';
-      var l = $('#disc-line'); if (l) l.style.display = 'none';
-    });
+    /* no server on the static store: the code travels with the order and the shop
+       applies it when the order is confirmed on WhatsApp. */
+    S.promo = null;
+    S.promoText = code.toUpperCase();
+    updateTotals();
+    msg.innerHTML = '<span style="color:#5a1226">' + esc(S.promoText) + ' goes with your order - we apply it and confirm on WhatsApp.</span>';
   }
 
   function onShot(e) {
@@ -302,15 +697,15 @@
     var errs = [];
     if (!f.name.value.trim()) errs.push('your name');
     var phoneRaw = f.phone.value.trim();
-    var phoneOk = /^[0-9+\s()-]{8,}$/.test(phoneRaw);
-    f.phone.classList.toggle('bad', !phoneOk);
-    if (!phoneOk) {
-      $('#cerr').innerHTML = '<div class="err">' + (phoneRaw ? 'That WhatsApp number does not look right. Write it like 01xxxxxxxxx.' : 'Your WhatsApp number is required so we can confirm the order.') + '</div>';
+    var phoneKey = normPhoneClient(phoneRaw);
+    f.phone.classList.toggle('bad', !phoneKey);
+    if (!phoneKey) {
+      $('#cerr').innerHTML = '<div class="err">' + (phoneRaw ? 'That is not an Egyptian mobile number. Write it like 01xxxxxxxxx.' : 'Your WhatsApp number is required so we can confirm the order.') + '</div>';
       f.phone.focus();
       return;
     }
     if (!f.address.value.trim()) errs.push('your address');
-    if (!S.shot) errs.push('the InstaPay screenshot');
+    if (!S.shot && coTotals().dueNow > 0) errs.push('the InstaPay screenshot');
     if (errs.length) {
       $('#cerr').innerHTML = '<div class="err">Please add: ' + esc(errs.join(', ')) + '.</div>';
       return;
@@ -323,32 +718,45 @@
     var payload = {
       customer: {
         name: f.name.value.trim(),
-        phone: f.phone.value.trim(),
+        phone: phoneKey,
         address: f.address.value.trim(),
         areaId: f.areaId.value,
         note: f.note.value.trim()
       },
       items: S.cart.map(function (i) { return { productId: i.productId, size: i.size, qty: i.qty }; }),
       screenshot: S.shot,
-      promoCode: S.promo ? S.promo.code : ''
+      promoCode: S.promo ? S.promo.code : '',
+      payment: payMethod()
     };
 
-    fetch(String(S.settings.apiBase || '').replace(/\/+$/, '') + '/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (r) { return r.json(); }).then(function (data) {
-      S.busy = false;
-      if (!data || !data.ok) throw new Error((data && data.error) || 'The order did not go through');
-      S.cart = []; saveCart(); updateBadge();
-      data.payload = payload;
-      showDone(data);
-    }).catch(function (err) {
-      S.busy = false;
-      btn.disabled = false;
-      btn.textContent = 'Place order';
-      $('#cerr').innerHTML = '<div class="err">' + esc(err.message || 'Something went wrong. Try again.') + '</div>';
-    });
+    /* static store: the order is worked out here with the same rules the server
+       used, then sent to the shop on WhatsApp. Nothing is posted anywhere. */
+    var t = coTotals();
+    var data = {
+      ok: true,
+      orderId: 'CN-' + String(Date.now()).slice(-6),
+      subtotal: t.sub,
+      discount: t.disc,
+      promoCode: (S.promo && S.promo.code) ? S.promo.code : (S.promoText || ''),
+      phoneOffer: !!S.phoneOffer,
+      phoneDiscount: S.phoneOffer ? S.phoneOffer.discount : 0,
+      offerDiscount: t.kind === 'offer' ? t.disc : 0,
+      offerFreeAmount: (t.kind === 'offer' && t.offer) ? t.offer.freeAmount : 0,
+      shipping: t.ship == null ? 0 : t.ship,
+      shippingAmount: t.ship == null ? 0 : t.ship,
+      total: t.total,
+      payment: t.pay,
+      codFee: t.fee,
+      paidUpfront: t.dueNow,
+      dueOnDelivery: t.dueLater
+    };
+    S.busy = false;
+    S.cart = [];
+    S.promoText = '';
+    saveCart();
+    updateBadge();
+    data.payload = payload;
+    showDone(data);
   }
 
   function showDone(data) {
@@ -361,25 +769,54 @@
       lines.push((i + 1) + ') ' + prod.name + ' ' + sizeLabel(prod, String(it.size)) + ' x ' + it.qty + ' = ' + money(price * it.qty));
     });
     var area = S.areas.filter(function (a) { return a.id === p.customer.areaId; })[0];
-    var free = (data.shipping !== undefined) ? (Number(data.shipping) === 0) : ((data.subtotal - disc) >= S.settings.freeShippingOver);
     var disc = Number(data.discount || 0);
-    var ship = (data.shipping !== undefined) ? Number(data.shipping) : Math.max(0, data.total + disc - data.subtotal);
+    var isCod = data.payment === 'cod';
+    var free = (data.shipping !== undefined) ? (Number(data.shipping) === 0) : ((data.subtotal - disc) >= S.settings.freeShippingOver);
+    var ship = (data.shippingAmount !== undefined) ? Number(data.shippingAmount)
+      : ((data.shipping !== undefined) ? Number(data.shipping) : Math.max(0, data.total + disc - data.subtotal));
+    var waNum = String(S.settings.whatsapp || '').replace(/[^0-9]/g, '');
+    var waLocal = waNum.indexOf('20') === 0 ? '0' + waNum.slice(2) : waNum;
     var text = 'CAIRO NIGHTS - new order ' + data.orderId + '\n' + lines.join('\n') +
       '\n\nSubtotal: ' + money(data.subtotal) +
-      (disc > 0 ? '\nPromo ' + (data.promoCode || '') + ': -' + money(disc) : '') +
+      (disc > 0 ? (data.phoneOffer
+        ? '\n10% reward discount: -' + money(disc)
+        : (Number(data.offerDiscount || 0) > 0
+          ? (Number(data.offerFreeAmount || 0) > 0 ? '\nBuy 2 get 1 free: -' + money(data.offerFreeAmount) : '')
+          : '\nPromo ' + (data.promoCode || '') + ': -' + money(disc))) : '') +
       '\nDelivery' + (area ? ' (' + area.label + ')' : '') + ': ' + (free ? 'Free' : money(ship)) +
+      (isCod
+        ? '\nPayment: cash on delivery (+' + money(data.codFee || 0) + ')' +
+          '\nPaid now by InstaPay (shipping): ' + (Number(data.paidUpfront) > 0 ? money(data.paidUpfront) : 'nothing, shipping is free') +
+          '\nDue on delivery: ' + money(data.dueOnDelivery || 0)
+        : '\nPayment: InstaPay (paid in full)') +
+      (data.promoCode && !(disc > 0) ? '\nPromo code given: ' + data.promoCode + ' (to check)' : '') +
       '\nTotal: ' + money(data.total) +
       '\n\nName: ' + p.customer.name +
       '\nPhone: ' + p.customer.phone +
       '\nAddress: ' + p.customer.address +
       (p.customer.note ? '\nNotes: ' + p.customer.note : '') +
-      '\n\nYour InstaPay screenshot is saved with this order. Please send it in this chat too.';
+      (isCod && !(Number(data.paidUpfront) > 0) ? '' :
+        '\n\nYour InstaPay screenshot is saved with this order. Please send it in this chat too.') +
+      '\n\nعاوز خصم؟' +
+      '\nاعمل فيديو بالبرفيوم وابعته ليا علي الرقم ده ' + waLocal +
+      '\nوخد خصم ١٠ علي الاوردر الجاي';
     var wa = 'https://wa.me/' + S.settings.whatsapp + '?text=' + encodeURIComponent(text);
     layers.innerHTML = '<div class="veil"><div class="sheet"><div class="done">' +
       '<div class="tick">&check;</div>' +
       '<h3>Order received</h3>' +
       '<p class="code">' + esc(data.orderId) + '</p>' +
-      '<p class="notes">Total ' + money(data.total) + '. Your transfer screenshot is saved with your order. Tap below to send the order on WhatsApp.</p>' +
+      '<p class="notes" style="background:#fffaf0;border:1px solid #e3d7c6;border-radius:3px;padding:10px 12px;color:#5a1226">' +
+      'عاوز خصم؟<br>اعمل فيديو بالبرفيوم وابعته ليا علي الرقم ده <a href="https://wa.me/' + esc(waNum) + '" target="_blank" rel="noopener" dir="ltr" style="color:inherit;text-decoration:underline;font-weight:700">' + esc(waLocal) + '</a><br>وخد خصم ١٠ علي الاوردر الجاي</p>' +
+      (data.phoneOffer ? '<p class="notes" style="color:#2f6b3a">10% reward discount: -' + money(Number(data.phoneDiscount || data.discount || 0)) + '</p>' : '') +
+      (Number(data.offerDiscount || 0) > 0
+        ? '<p class="notes" style="color:#2f6b3a">' +
+          (Number(data.offerFreeAmount || 0) > 0 ? 'Buy 2 get 1 free: -' + money(data.offerFreeAmount) + '<br>' : '') +
+          '</p>' : '') +
+      '<p class="notes">' + (isCod
+        ? 'Total ' + money(data.total) + '. You transfer ' + (Number(data.paidUpfront) > 0 ? money(data.paidUpfront) + ' (the shipping) now by InstaPay' : 'nothing now') +
+          ' and pay ' + money(data.dueOnDelivery || 0) + ' in cash when the order arrives.'
+        : 'Total ' + money(data.total) + ', paid by InstaPay. Your transfer screenshot is saved with your order.') +
+      ' Tap below to send the order on WhatsApp.</p>' +
       '<a class="btn gold" href="' + wa + '" target="_blank" rel="noopener" style="text-align:center">Send order on WhatsApp</a>' +
       '<a href="track.html?order=' + encodeURIComponent(data.orderId) + '" style="display:block;text-align:center;margin-top:12px;font-size:13px;color:var(--gold2)">Track this order</a>' +
       '</div></div></div>';
@@ -394,13 +831,45 @@
     var a = el.getAttribute('data-a');
     if (a === 'open') { e.preventDefault(); openProduct(el.getAttribute('data-id')); }
     else if (a === 'cat') { applyCat(el.getAttribute('data-cat')); }
+    else if (a === 'use') { applyUse(el.getAttribute('data-use')); }
+    else if (a === 'use2') {
+      layers.innerHTML = '';
+      applyUse(el.getAttribute('data-use'));
+      var g2 = document.getElementById('grid');
+      if (g2 && g2.scrollIntoView) g2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    else if (a === 'menu') { e.preventDefault(); openMenu(); }
+    else if (a === 'menutoggle') {
+      var sec = el.closest('.menu-sec');
+      if (!sec) return;
+      var wasOpen = sec.classList.contains('is-open');
+      [].slice.call(document.querySelectorAll('.menu-sec')).forEach(function (sc) {
+        sc.classList.remove('is-open');
+        var box = sc.querySelector('.menu-items');
+        if (box) box.hidden = true;
+        var head = sc.querySelector('.menu-sec-h');
+        if (head) head.setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) {
+        sec.classList.add('is-open');
+        var openBox = sec.querySelector('.menu-items');
+        if (openBox) openBox.hidden = false;
+        el.setAttribute('aria-expanded', 'true');
+      }
+    }
+    else if (a === 'menucat') {
+      layers.innerHTML = '';
+      applyCat(el.getAttribute('data-cat'));
+      var grid = document.getElementById('grid');
+      if (grid && grid.scrollIntoView) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     else if (a === 'size') { S.size = el.getAttribute('data-size'); drawProduct(); }
     else if (a === 'add') {
       var pid = S.openId;
       var found = S.cart.filter(function (i) { return i.productId === pid && i.size === S.size; })[0];
       if (found) found.qty += 1; else S.cart.push({ productId: pid, size: S.size, qty: 1 });
       saveCart(); updateBadge();
-      layers.innerHTML = '';
+      closeProduct();
       toast('Added to cart');
     }
     else if (a === 'cart') { openCart(); }
@@ -422,24 +891,43 @@
       saveCart(); updateBadge(); openCart();
     }
     else if (a === 'checkout') { openCheckout(); }
-    else if (a === 'close') { layers.innerHTML = ''; }
-    else if (a === 'veil') { if (e.target === el) layers.innerHTML = ''; }
+    else if (a === 'close') { closeProduct(); }
+    else if (a === 'veil') { if (e.target === el) closeProduct(); }
+  });
+
+  window.addEventListener('popstate', function () {
+    var pid = productIdFromPath();
+    if (pid && byId(pid)) showProduct(pid);
+    else { layers.innerHTML = ''; document.title = S.settings.brand; }
   });
 
   /* ---------- boot ---------- */
   loadCart();
-  fetch('/api/public').then(function (r) { return r.json(); }).then(function (data) {
-    S.products = (data.products || []).filter(function (p) { return !p.hidden; });
+  Promise.resolve(window.CN_DATA || {}).then(function (data) {
+    S.products = (data.products || []).filter(function (p) { return !p.hidden; }).map(function (p) {
+      /* photo paths are stored relative (photos/x.jpg); the product pages live at
+         /p/<id>, where a relative path would point at /p/photos/... instead. */
+      if (p.photo && p.photo.indexOf('http') !== 0) p.photo = String(p.photo).replace(/^\/+/, '');
+      return p;
+    });
     S.areas = data.areas || [];
     S.settings = Object.assign(S.settings, data.settings || {});
     var brandEl = $('#brand');
     if (brandEl && brandEl.tagName !== 'IMG') brandEl.textContent = S.settings.brand;
-    $('#announce').innerHTML = 'INSTAPAY ONLY &middot; FREE DELIVERY OVER ' + money(S.settings.freeShippingOver);
+    $('#announce').innerHTML = 'INSTAPAY OR CASH ON DELIVERY +' + money(codFee()) +
+      ' &middot; FREE DELIVERY OVER ' + money(S.settings.freeShippingOver);
     document.title = S.settings.brand;
     renderHome();
     updateBadge();
+    var qcat = (location.search.match(/[?&]cat=([a-z]+)/) || [])[1];
+    if (qcat) applyCat(qcat);
+    var quse = (location.search.match(/[?&]use=([a-z]+)/) || [])[1];
+    if (quse) applyUse(quse);
+    if (location.hash === '#shop') openMenu();
+    var pid = productIdFromPath();
+    if (pid && byId(pid)) showProduct(pid);
   }).catch(function () {
     view.innerHTML = '<section class="sec"><h2 class="sec-h">The shop is not reachable</h2>' +
-      '<p class="notes" style="text-align:center">Start the server with <b>node server.js</b> and open the page again.</p></section>';
+      '<p class="notes" style="text-align:center">Refresh the page, or message us on WhatsApp and we will take your order there.</p></section>';
   });
 })();

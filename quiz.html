@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>FIND YOUR SCENT · CAIRO NIGHTS</title>
+<meta name="description" content="Answer 5 quick questions and find your Cairo Nights perfume." />
+<meta name="theme-color" content="#0A0A0B" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A0A0B'/%3E%3Ctext x='16' y='22' font-size='16' font-family='Arial' font-weight='bold' fill='%23D8B264' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E" />
+<style>
+  :root{
+    --black:#0A0A0B; --burgundy:#3A0A18; --burgundy-2:#4E1022; --gold:#D8B264; --gold-2:#F0D79A;
+    --ink:#F4EDE2; --muted:#A99C8C; --line:rgba(216,178,100,.22);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(120% 70% at 50% -10%, rgba(58,10,24,.95) 0%, rgba(10,10,11,0) 62%),
+      radial-gradient(80% 50% at 100% 110%, rgba(216,178,100,.10) 0%, rgba(10,10,11,0) 60%),
+      var(--black);
+    color:var(--ink);
+    font-family:"Helvetica Neue",Arial,"Segoe UI",system-ui,sans-serif;
+    min-height:100vh; min-height:100dvh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:460px;margin:0 auto;padding:0 18px 40px}
+  header.top{display:flex;align-items:center;justify-content:space-between;padding:16px 0 10px}
+  .wm{font-size:11.5px;letter-spacing:.34em;color:var(--gold);font-weight:800;text-decoration:none;text-transform:uppercase}
+  .wm i{display:block;height:1px;width:100%;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin-top:6px;opacity:.55}
+  .cartlink{font-size:11px;letter-spacing:.14em;color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+  .kicker{font-size:10.5px;letter-spacing:.3em;color:var(--gold);text-transform:uppercase;text-align:center}
+  .progress{height:3px;background:rgba(255,255,255,.09);border-radius:99px;overflow:hidden;margin:12px 0 6px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-2));transition:width .35s ease}
+  .stepbar{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+  h1{font-size:27px;line-height:1.35;margin:22px 0 8px;font-weight:800;text-align:center}
+  h1 span{color:var(--gold)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.7;text-align:center;margin:0 auto 26px;max-width:330px}
+  .panel{background:linear-gradient(180deg, rgba(58,10,24,.55), rgba(58,10,24,.22));border:1px solid var(--line);border-radius:20px;padding:20px 16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .q-en{font-size:10px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;text-align:center;margin-bottom:10px}
+  .q-ar{font-size:20px;font-weight:800;text-align:center;margin:0 0 6px;line-height:1.4}
+  .q-hint{font-size:12px;color:var(--muted);text-align:center;margin:0 0 16px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card-opt{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(216,178,100,.26);
+    background:#160E11;padding:0;cursor:pointer;aspect-ratio:1/1;font-family:inherit;color:var(--ink);
+    transition:border-color .18s,box-shadow .18s,transform .12s;display:block;width:100%}
+  .card-opt img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.02)}
+  .card-opt .lbl{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 10px;direction:rtl;text-align:right;
+    background:linear-gradient(180deg,rgba(8,5,6,0) 0%,rgba(8,5,6,.82) 45%,rgba(8,5,6,.96) 100%)}
+  .card-opt b{display:block;font-size:15.5px;font-weight:800;line-height:1.2}
+  .card-opt small{display:block;font-size:9px;letter-spacing:.18em;color:var(--gold);margin-top:3px;direction:ltr;text-align:right}
+  .card-opt:active{transform:scale(.985)}
+  .card-opt.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(216,178,100,.38),0 14px 34px rgba(0,0,0,.55)}
+  .card-opt.on .lbl{background:linear-gradient(180deg,rgba(58,10,24,0) 0%,rgba(58,10,24,.88) 45%,rgba(58,10,24,.97) 100%)}
+  .card-opt.on:after{content:'\2713';position:absolute;top:9px;left:9px;width:26px;height:26px;border-radius:50%;
+    background:var(--gold);color:#22160A;font-weight:900;font-size:15px;line-height:26px;text-align:center}
+  .card-opt.wide{grid-column:span 2;aspect-ratio:auto;height:104px;display:flex;align-items:stretch}
+  .card-opt.wide img{width:104px;height:104px;flex:0 0 104px}
+  .card-opt.wide .lbl{position:static;background:none;flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 16px}
+  .card-opt.wide.on .lbl{background:none}
+  .back{margin-top:14px;background:none;border:0;color:var(--muted);font-size:12px;letter-spacing:.1em;font-family:inherit;cursor:pointer}
+  .cta{display:block;width:100%;margin-top:8px;background:linear-gradient(180deg,var(--gold-2),var(--gold));color:#22160A;border:0;border-radius:14px;padding:16px;font-size:15px;font-weight:800;letter-spacing:.06em;font-family:inherit;cursor:pointer;text-decoration:none;text-align:center}
+  .cta.ghost{background:transparent;color:var(--gold);border:1px solid var(--line)}
+  .res-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .ring{position:relative;width:66px;height:66px;flex:0 0 66px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--gold)}
+  .badge{font-size:9.5px;letter-spacing:.2em;color:#22160A;background:var(--gold);border-radius:99px;padding:4px 9px;font-weight:800}
+  .res-name{font-size:23px;font-weight:900;letter-spacing:.04em;margin:2px 0 2px}
+  .res-ar{font-size:14px;color:var(--muted)}
+  .res-photo{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;background:#120C0E;margin:14px 0 12px;border:1px solid var(--line)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:0 0 14px}
+  .chip{font-size:11.5px;border:1px solid var(--line);color:var(--gold-2);border-radius:99px;padding:5px 10px;direction:rtl}
+  .price{text-align:center;font-size:15px;font-weight:800;margin:0 0 4px}
+  .price small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.06em;margin-top:3px}
+  .alt{margin-top:22px;border-top:1px solid rgba(255,255,255,.07);padding-top:14px}
+  .alt h3{font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;margin:0 0 10px}
+  .altrow{display:flex;gap:11px;align-items:center;padding:9px 0}
+  .altrow img{width:46px;height:46px;border-radius:10px;object-fit:cover;background:#120C0E;border:1px solid var(--line)}
+  .altrow .an{font-size:13.5px;font-weight:800}
+  .altrow .am{font-size:11px;color:var(--muted);margin-top:2px}
+  .altrow .ap{margin-left:auto;font-size:12px;color:var(--gold);font-weight:700;white-space:nowrap}
+  .note{font-size:11px;color:var(--muted);text-align:center;margin-top:18px;line-height:1.7}
+  .again{display:block;text-align:center;color:var(--gold);font-size:12.5px;margin-top:16px;text-decoration:none;letter-spacing:.06em}
+  .foot{text-align:center;font-size:10px;letter-spacing:.18em;color:#5d554c;margin-top:26px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--gold);color:#22160A;font-weight:800;font-size:12px;padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:9;white-space:nowrap;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .fade{animation:fade .3s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (max-width:360px){h1{font-size:24px}.q-ar{font-size:18px}}
+  @media (max-height:760px){header.top{padding:10px 0 8px}h1{font-size:24px;margin:14px 0 6px}.sub{font-size:13px;line-height:1.6;margin-bottom:16px}.panel{padding:16px 14px 14px}.q-ar{font-size:18.5px}.opts{gap:8px}.card-opt b{font-size:14.5px}.card-opt.wide{height:92px}.card-opt.wide img{width:92px;height:92px}.progress{margin:8px 0 4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="wm" href="index.html">CAIRO NIGHTS<i></i></a>
+    <a class="cartlink" href="index.html">STORE</a>
+  </header>
+  <div class="progress"><i id="bar"></i></div>
+  <div class="stepbar"><span id="stepEn">FIND YOUR SCENT</span><span id="stepPct"></span></div>
+  <main id="app"></main>
+  <div class="foot">CAIRO NIGHTS · CAIRO, EGYPT</div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var app = $('#app'), bar = $('#bar'), stepEn = $('#stepEn'), stepPct = $('#stepPct');
+  var DATA = null, answers = {}, idx = -1;
+
+  /* ---------- note families (built from the notes the store already shows) ---------- */
+  var FAM = {
+    sweet:  ['Vanilla','Caramel','Candy','Honey','Chestnut','Marshmallow','Sweet'],
+    warm:   ['Cinnamon','Coffee','Amber','Saffron','Frankincense','Patchouli','Tobacco'],
+    oud:    ['Oud','Woody Notes','Rose'],
+    fresh:  ['Fruity Notes','Berries','Strawberry','Apple','Pear','Citrus','Marine Notes','Hibiscus','Pomegranate','Violet','Lavender'],
+    musk:   ['Musk','Clean','White Floral']
+  };
+  var NIGHT = ['Vanilla','Caramel','Oud','Tobacco','Honey','Coffee','Cinnamon','Amber','Frankincense','Patchouli','Saffron','Chestnut','Marshmallow','Candy','Sweet','Woody Notes','Rose'];
+  var DAY   = ['Citrus','Marine Notes','Apple','Pear','Clean','White Floral','Hibiscus','Violet','Lavender','Berries','Strawberry','Fruity Notes','Pomegranate','Musk'];
+
+  var AR = {
+    'Vanilla':'فانيليا','Caramel':'كراميل','Candy':'كاندي','Honey':'عسل','Chestnut':'كستناء',
+    'Marshmallow':'مارشملو','Cinnamon':'قرفة','Sweet':'حلو','Coffee':'قهوة','Oud':'عود',
+    'Woody Notes':'أخشاب','Tobacco':'تبغ','Patchouli':'باتشولي','Frankincense':'لبان','Rose':'ورد',
+    'Amber':'عنبر','Saffron':'زعفران','Fruity Notes':'فواكه','Berries':'توت','Strawberry':'فراولة',
+    'Apple':'تفاح','Pear':'كمثرى','Citrus':'حمضيات','Marine Notes':'نوتات بحرية','Hibiscus':'كركديه',
+    'Pomegranate':'رمان','Violet':'بنفسج','Lavender':'لافندر','Musk':'مسك','White Floral':'زهور بيضا',
+    'Clean':'نضيف'
+  };
+
+  /* ---------- the questions ---------- */
+  var Q = [
+    { key:'who', en:'FOR WHOM?', ar:'العطر ده لمين؟', hint:'اختار مرة واحدة، بسيطة',
+      opts:[
+        { v:'men',   ar:'رجالي',   en:'FOR HIM', img:'photos/awab.jpg' },
+        { v:'women', ar:'حريمي',   en:'FOR HER', img:'photos/hilm.jpg' },
+        { v:'any',   ar:'الاتنين', en:'UNISEX',  img:'photos/dahab.jpg' }
+      ]},
+    { key:'fam', en:'WHAT DO YOU LIKE?', ar:'بتحب ريحتك تكون إيه؟', hint:'دوس على الصورة اللي بتشدك',
+      opts:[
+        { v:'sweet', ar:'حلو وكراميل',  en:'SWEET', img:'photos/shaghaf.jpg' },
+        { v:'oud',   ar:'عود وخشبي',    en:'OUD',   img:'photos/cairo-oud.jpg' },
+        { v:'fresh', ar:'فواكه ومنعش',  en:'FRESH', img:'photos/nile.jpg' },
+        { v:'musk',  ar:'مسك نضيف',     en:'MUSK',  img:'photos/white-musk.jpg' },
+        { v:'warm',  ar:'دافي وحار',    en:'WARM',  img:'photos/sultana.jpg' }
+      ]},
+    { key:'time', en:'DAY OR NIGHT?', ar:'هتلبسه إمتى أكتر؟', hint:'',
+      opts:[
+        { v:'day',   ar:'نهار وشغل',   en:'DAY',   img:'photos/shafaq.jpg' },
+        { v:'night', ar:'ليل وخروجات', en:'NIGHT', img:'photos/sahra.jpg' },
+        { v:'any',   ar:'مفيش فرق',    en:'BOTH',  img:'photos/gheima.jpg' }
+      ]},
+    { key:'season', en:'WHICH WEATHER?', ar:'في جو إيه؟', hint:'',
+      opts:[
+        { v:'winter', ar:'شتا وبرد',   en:'WINTER',   img:'photos/keif.jpg' },
+        { v:'summer', ar:'صيف وحرارة', en:'SUMMER',   img:'photos/layla.jpg' },
+        { v:'any',    ar:'أي وقت',     en:'ALL YEAR', img:'photos/wisal.jpg' }
+      ]}
+  ];
+
+  function money(n){ return 'EGP ' + Number(n||0).toLocaleString('en-US'); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function arNotes(p){ return (p.notes||[]).map(function(n){ return AR[n] || n; }); }
+
+  /* ---------- scoring, straight off the real catalogue ----------
+     order: gender (filter) -> season -> family, with fallbacks so a result always comes back. */
+  function famHits(p, fam){
+    return (p.notes || []).filter(function(n){ return fam.indexOf(n) >= 0; }).length;
+  }
+  function scoreProduct(p, a){
+    var cats = p.cats || [], notes = p.notes || [];
+    var s = Math.min(famHits(p, FAM[a.fam] || []) * 3, 9);          /* family */
+    if (a.season !== 'any' && cats.indexOf(a.season) >= 0) s += 5;   /* season */
+    var timeList = a.time === 'night' ? NIGHT : (a.time === 'day' ? DAY : []);
+    s += Math.min(notes.filter(function(n){ return timeList.indexOf(n) >= 0; }).length, 2);
+    return s;
+  }
+  function rank(){
+    var a = answers;
+    var pool = DATA.products.slice();
+    if (a.who === 'men' || a.who === 'women') {
+      var g = pool.filter(function(p){ return (p.cats || []).indexOf(a.who) >= 0; });
+      if (g.length) pool = g;                     /* else: relax the gender filter */
+    }
+    var rows = pool.map(function(p){ return { p:p, s:scoreProduct(p, a) }; });
+    var max = rows.reduce(function(m,r){ return Math.max(m, r.s); }, 0);
+    if (!max) {                                   /* nothing matched: family only */
+      rows = pool.map(function(p){ return { p:p, s:Math.min(famHits(p, FAM[a.fam] || []) * 3, 9) }; });
+      max = rows.reduce(function(m,r){ return Math.max(m, r.s); }, 0) || 1;
+    }
+    rows.forEach(function(r){ r.pct = Math.max(52, Math.min(97, Math.round(96 * r.s / (max || 1)))); });
+    rows.sort(function(x,y){ return y.s - x.s || y.pct - x.pct; });
+    return rows;
+  }
+
+  /* ---------- views ---------- */
+  function setProgress(i, total){
+    var pct = Math.round(((i+1) / total) * 100);
+    bar.style.width = pct + '%';
+    stepEn.textContent = i < 0 ? 'FIND YOUR SCENT' : 'STEP 0' + (i+1) + ' / 0' + total;
+    stepPct.textContent = i < 0 ? '' : pct + '%';
+  }
+
+  function intro(){
+    idx = -1; setProgress(-1);
+    app.innerHTML =
+      '<section class="fade">' +
+        '<p class="kicker">4 QUESTIONS · 60 SECONDS</p>' +
+        '<h1>عطرك اللي بيشبهك<br><span>في دقيقة واحدة</span></h1>' +
+        '<p class="sub">٤ أسئلة على ذوقك، وفي الآخر بنطلعلك العطر المناسب من عطور CAIRO NIGHTS بنوتاته وسعره.</p>' +
+        '<div class="panel">' +
+          '<div class="q-en">FIND YOUR SCENT</div>' +
+          '<p class="q-ar">جاهز؟ يلا نبدأ</p>' +
+          '<p class="q-hint">دقيقة واحدة بس، من غير تسجيل ولا بيانات</p>' +
+          '<button class="cta" id="start">ابدأ الاختبار</button>' +
+        '</div>' +
+      '</section>';
+    $('#start').addEventListener('click', function(){ idx = 0; renderQ(); });
+  }
+
+  function renderQ(){
+    var q = Q[idx];
+    setProgress(idx, Q.length);
+    var opts = q.opts.map(function(o, i){
+      var wide = (q.opts.length % 2 === 1 && i === q.opts.length - 1) ? ' wide' : '';
+      return '<button class="card-opt' + wide + '" data-v="' + o.v + '">' +
+        '<img src="' + o.img + '" alt="" loading="eager" />' +
+        '<span class="lbl"><b>' + esc(o.ar) + '</b><small>' + esc(o.en) + '</small></span>' +
+      '</button>';
+    }).join('');
+    app.innerHTML =
+      '<section class="fade">' +
+        '<div class="panel">' +
+          '<div class="q-en">' + esc(q.en) + '</div>' +
+          '<p class="q-ar">' + esc(q.ar) + '</p>' +
+          (q.hint ? '<p class="q-hint">' + esc(q.hint) + '</p>' : '<p class="q-hint">&nbsp;</p>') +
+          '<div class="opts">' + opts + '</div>' +
+          (idx > 0 ? '<button class="back" id="back">رجوع</button>' : '') +
+        '</div>' +
+      '</section>';
+    Array.prototype.forEach.call(app.querySelectorAll('.card-opt'), function(b){
+      b.addEventListener('click', function(){
+        answers[q.key] = b.getAttribute('data-v');
+        b.classList.add('on');
+        setTimeout(function(){
+          if (idx === Q.length - 1) result(); else { idx++; renderQ(); }
+        }, 190);
+      });
+    });
+    if (idx > 0) $('#back').addEventListener('click', function(){ idx--; renderQ(); });
+  }
+
+  function ring(pct){
+    var r = 27, c = 2 * Math.PI * r;
+    return '<div class="ring"><svg width="66" height="66" viewBox="0 0 66 66">' +
+      '<circle cx="33" cy="33" r="' + r + '" stroke="rgba(255,255,255,.10)" stroke-width="5" fill="none"/>' +
+      '<circle cx="33" cy="33" r="' + r + '" stroke="#D8B264" stroke-width="5" fill="none" stroke-linecap="round" ' +
+      'stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - pct/100)).toFixed(1) + '"/></svg>' +
+      '<b>' + pct + '%</b></div>';
+  }
+
+  function result(){
+    bar.style.width = '100%';
+    stepEn.textContent = 'YOUR MATCH';
+    stepPct.textContent = '100%';
+    var rows = rank(), top = rows[0], alts = rows.slice(1, 3);
+    alts.forEach(function(r, i){ r.pct = Math.min(r.pct, top.pct - 4 - i * 5); if (r.pct < 45) r.pct = 45 - i * 3; });
+    var p = top.p;
+    var size = '50';
+    var price = (p.prices && p.prices[size]) || 0;
+    var chips = arNotes(p).map(function(n){ return '<span class="chip">' + esc(n) + '</span>'; }).join('');
+    var altHtml = alts.map(function(r){
+      var q = r.p, p50 = (q.prices && q.prices['50']) || 0;
+      return '<div class="altrow">' +
+        (q.photo ? '<img src="' + esc(q.photo) + '" alt="" loading="lazy" />' : '') +
+        '<div><div class="an">' + esc(q.name) + '</div>' +
+        '<div class="am">' + esc(q.nameAr || '') + ' · ' + esc(arNotes(q).slice(0,2).join(' · ')) + '</div></div>' +
+        '<div class="ap">' + r.pct + '%</div></div>';
+    }).join('');
+
+    app.innerHTML =
+      '<section class="fade">' +
+        '<div class="panel">' +
+          '<div class="res-top">' +
+            ring(top.pct) +
+            '<div style="flex:1;text-align:right;direction:rtl">' +
+              '<span class="badge">#1 TOP MATCH</span>' +
+              '<div class="res-name">' + esc(p.name) + '</div>' +
+              '<div class="res-ar">' + esc(p.nameAr || '') + '</div>' +
+            '</div>' +
+          '</div>' +
+          (p.photo ? '<img class="res-photo" src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" />' : '') +
+          '<div class="chips">' + chips + '</div>' +
+          '<p class="price">' + money(price) + '<small>50 ML · FROM ' + money(p.prices && p.prices['30']) + '</small></p>' +
+          '<button class="cta" id="order">اطلبه · ADD TO CART</button>' +
+          '<a class="cta ghost" href="index.html" style="margin-top:10px">شوفه في المتجر</a>' +
+          (altHtml ? '<div class="alt"><h3>كمان ممكن يعجبك</h3>' + altHtml + '</div>' : '') +
+        '</div>' +
+        '<a class="again" href="#" id="again">اعمل الاختبار تاني</a>' +
+        '<p class="note">النتيجة مبنية على نوتات عطورنا الحقيقية وتقسيمها رجالي/حريمي وصيف/شتا.</p>' +
+      '</section>';
+
+    $('#order').addEventListener('click', function(){
+      addToCart(p.id, size);
+      toast('اتضاف للسلة ✓ ADDED');
+      setTimeout(function(){ location.href = 'index.html'; }, 900);
+    });
+    $('#again').addEventListener('click', function(e){ e.preventDefault(); answers = {}; intro(); });
+    app.scrollIntoView({ block:'start' });
+  }
+
+  function addToCart(productId, size){
+    var cart = [];
+    try { cart = JSON.parse(localStorage.getItem('cn_cart') || '[]'); } catch(e){ cart = []; }
+    if (!Array.isArray(cart)) cart = [];
+    var hit = null;
+    cart.forEach(function(i){ if (i && i.productId === productId && i.size === size) hit = i; });
+    if (hit) hit.qty = (hit.qty || 1) + 1;
+    else cart.push({ productId: productId, size: size, qty: 1 });
+    try { localStorage.setItem('cn_cart', JSON.stringify(cart)); } catch(e){}
+  }
+
+  var toastT = null;
+  function toast(msg){
+    var t = $('#toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove('on'); }, 2200);
+  }
+
+  /* ---------- boot ---------- */
+  function boot(){
+    Promise.resolve(window.CN_DATA || {})
+      .then(function(d){
+        DATA = { products: (d.products || []).filter(function(p){ return !p.hidden; }) };
+        if (!DATA.products.length) throw new Error('no products');
+        /* warm the option photos so the cards never flash empty */
+        var seen = {};
+        Q.forEach(function(q){ q.opts.forEach(function(o){ if (o.img && !seen[o.img]) { seen[o.img] = 1; var im = new Image(); im.src = o.img; } }); });
+        intro();
+      })
+      .catch(function(){
+        app.innerHTML = '<div class="panel" style="text-align:center"><p class="q-ar">مش قادرين نحمّل العطور دلوقتي</p>' +
+          '<p class="q-hint">حدّث الصفحة أو افتح المتجر</p><a class="cta" href="index.html">المتجر</a></div>';
+      });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

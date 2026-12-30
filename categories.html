@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Categories - CAIRO NIGHTS</title>
+<link rel="stylesheet" href="app.css?v=6" />
+<style>
+  .cat-wrap{max-width:860px;margin:0 auto;padding:22px 16px 70px}
+  .cat-h{font-family:Georgia,serif;color:var(--burg);font-size:28px;margin:10px 0 4px;text-align:center}
+  .cat-sub{text-align:center;color:var(--dim);font-size:14px;margin:0 0 22px}
+  .cat-grid{display:grid;gap:14px;grid-template-columns:1fr}
+  @media(min-width:700px){.cat-grid{grid-template-columns:1fr 1fr}}
+  .cat-card{display:block;border:1px solid var(--gold);border-radius:12px;padding:22px 18px;background:#fff;text-align:center}
+  .cat-card:hover{background:#fffaf0}
+  .cat-card b{display:block;font-family:Georgia,serif;color:var(--burg);font-size:22px;margin-bottom:6px}
+  .cat-card span{color:var(--dim);font-size:13.5px}
+  .cat-all{display:block;margin-top:18px;text-align:center;color:var(--burg);text-decoration:underline;font-size:14px}
+  .cat-card em{display:block;width:max-content;margin:10px auto 0;font-style:normal;font-size:11.5px;
+    letter-spacing:.06em;color:#fff;background:var(--gold2);border-radius:999px;padding:3px 10px}
+  .cat-card:hover{box-shadow:0 4px 14px rgba(43,26,29,.10)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="shopbtn" href="index.html#shop" aria-label="Shop menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Shop</span></a>
+  <a class="brandlink" href="index.html"><img class="brand-logo" id="brand" src="photos/logo.jpg" alt="CAIRO NIGHTS" /></a>
+  
+  <button class="cartbtn" data-a="cart">CART <span class="badge" id="badge">0</span></button>
+</header>
+<div class="announce">INSTAPAY OR CASH ON DELIVERY +EGP 40 &middot; FREE DELIVERY OVER EGP 2,000</div>
+<div class="cat-wrap">
+  <h1 class="cat-h">Perfume categories</h1>
+  <p class="cat-sub" id="catsub">Pick a shelf and we show you what is on it.</p>
+  <div class="cat-grid" id="catgrid"></div>
+
+  <h2 class="cat-h" style="font-size:22px;margin-top:34px">Shop by occasion</h2>
+  <p class="cat-sub">What each perfume is actually for.</p>
+  <div class="cat-grid" id="usegrid"></div>
+
+  <a class="cat-all" href="index.html">See everything</a>
+</div>
+<script src="data.js"></script>
+<script>
+  document.getElementById('badge').textContent = '0';
+  document.querySelectorAll('.cartbtn').forEach(function(b){ b.addEventListener('click', function(){ location.href='index.html'; }); });
+
+  /* same shelves as the shop menu on the home page */
+  var GROUPS = [
+    { id: 'women', label: 'For Women', blurb: 'Soft, floral and sweet bottles' },
+    { id: 'men', label: 'For Men', blurb: 'Woody, smoky and spicy bottles' },
+    { id: 'unisex', label: 'Unisex', blurb: 'For anyone, any day' },
+    { id: 'summer', label: 'Summer', blurb: 'Fresh, light and cooling' },
+    { id: 'winter', label: 'Winter', blurb: 'Warm, heavy and long lasting' },
+    { id: 'musk', label: 'Musks', blurb: 'Soft, clean single-note musks' },
+    { id: 'oud', label: 'Oud', blurb: 'Deep oud and woods' }
+  ];
+  function catsOf(p) {
+    var c = (p.cats || []).slice();
+    var id = String(p.id || '');
+    var notes = (p.notes || []).join(' ').toLowerCase();
+    if (c.indexOf('men') >= 0 && c.indexOf('women') >= 0 && c.indexOf('unisex') < 0) c.push('unisex');
+    if (/-musk$/.test(id) && c.indexOf('musk') < 0) c.push('musk');
+    if (notes.indexOf('oud') >= 0 && c.indexOf('oud') < 0) c.push('oud');
+    return c;
+  }
+  /* occasions mirror the table in store.js (same ids, same 1-3 per perfume) */
+  var USES = [
+    { id: 'gym', label: 'Gym' }, { id: 'day', label: 'Daytime' }, { id: 'office', label: 'Office' },
+    { id: 'meeting', label: 'Meeting' }, { id: 'out', label: 'Going out' },
+    { id: 'friends', label: 'With friends' }, { id: 'night', label: 'Night out' },
+    { id: 'wedding', label: 'Celebration' }
+  ];
+  var USE_BY = {
+    'winter-nights': ['out', 'night'],
+    'awab': ['out', 'night'],
+    'sahra': ['night', 'friends'],
+    'negma': ['out', 'wedding'],
+    'nile': ['gym', 'day', 'office'],
+    'sultana': ['out', 'night'],
+    'shaghaf': ['out', 'friends'],
+    'khan': ['night', 'wedding'],
+    'dahab': ['out', 'night'],
+    'gamr': ['out', 'night'],
+    'hilm': ['out', 'friends'],
+    'mehrab': ['office', 'out'],
+    'qatf': ['out', 'friends'],
+    'layali': ['night', 'out'],
+    'keif': ['night', 'out'],
+    'sheta': ['out', 'night'],
+    'gheima': ['out', 'friends'],
+    'shafaq': ['out', 'night'],
+    'amwaj': ['out', 'night'],
+    'taj': ['night', 'wedding'],
+    'wisal': ['day', 'office', 'meeting'],
+    'layla': ['out', 'friends'],
+    'cairo-oud': ['night', 'wedding'],
+    'black-musk': ['office', 'meeting'],
+    'white-musk': ['day', 'office', 'meeting'],
+    'pomegranate-musk': ['day', 'out'],
+    'pure-musk': ['gym', 'day', 'office'],
+    'vanilla-musk': ['office', 'friends'],
+    'candy-musk': ['out', 'friends']
+  };
+  function usesOf(p) { return USE_BY[p.id] || ['out']; }
+
+  Promise.resolve(window.CN_DATA || {}).then(function (d) {
+    var ps = (d.products || []).filter(function (p) { return !p.hidden; });
+    document.getElementById('catgrid').innerHTML = GROUPS.map(function (g) {
+      var n = ps.filter(function (p) { return catsOf(p).indexOf(g.id) >= 0; }).length;
+      return '<a class="cat-card" href="index.html?cat=' + g.id + '"><b>' + g.label + '</b><span>' + g.blurb + '</span>' +
+        '<em>' + n + ' perfumes</em></a>';
+    }).join('');
+    document.getElementById('catsub').textContent = ps.length + ' perfumes in ' + GROUPS.length + ' sections.';
+    document.getElementById('usegrid').innerHTML = USES.map(function (u) {
+      var n = ps.filter(function (p) { return usesOf(p).indexOf(u.id) >= 0; }).length;
+      return '<a class="cat-card" href="index.html?use=' + u.id + '"><b>' + u.label + '</b><span>' +
+        (n === 1 ? 'one perfume' : n + ' perfumes') + '</span></a>';
+    }).join('');
+  }).catch(function () {});
+</script>
+</body>
+</html>
