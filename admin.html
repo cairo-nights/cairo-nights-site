@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin - CAIRO NIGHTS</title>
+<meta name="robots" content="noindex,nofollow" />
+<style>
+  :root{--burg:#5a1226;--burg2:#3a0a18;--gold:#d8b264;--gold2:#b08d3f;--ink:#241a1c;--dim:#7a6366;--line:#e7e1d6;--tan:#faf6ef}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f3f0;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .top{background:var(--burg2);color:#f4ede2;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+  .top b{letter-spacing:.2em;font-size:13px;font-weight:700}
+  .top button{background:none;border:1px solid rgba(216,178,100,.5);color:var(--gold);border-radius:999px;padding:6px 12px;font-size:12px}
+  .wrap{max-width:820px;margin:0 auto;padding:14px 14px 80px}
+  .tabs{display:flex;gap:6px;overflow:auto;padding:10px 0 4px}
+  .tabs button{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--dim);padding:8px 12px;border-radius:999px;font-size:13px}
+  .tabs button.on{background:var(--burg);border-color:var(--burg);color:#fff}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;box-shadow:0 1px 2px rgba(43,26,29,.05)}
+  .card h3{margin:0 0 4px;font-size:15px;letter-spacing:.06em}
+  .muted{color:var(--dim);font-size:13px}
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}
+  .row b{font-weight:600}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--tan);border:1px solid var(--gold);color:var(--burg)}
+  .pill.new{background:#fff4e5;border-color:#e8b46a}
+  .pill.confirmed{background:#eef6ef;border-color:#8fc39a}
+  .pill.shipped{background:#eef1fb;border-color:#9aa9dd}
+  .pill.delivered{background:#e9f7ee;border-color:#68b183}
+  .pill.cancelled{background:#fdeceb;border-color:#e0918c}
+  select,input,textarea,button{font:inherit}
+  select,input,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:10px 0 4px}
+  .btn{background:var(--burg);color:#fff;border:0;border-radius:8px;padding:11px 14px;font-size:14px;font-weight:600}
+  .btn.gold{background:var(--gold);color:#3a0c18}
+  .btn.ghost{background:#fff;color:var(--burg);border:1px solid var(--burg)}
+  .btn.sm{padding:7px 10px;font-size:12.5px;border-radius:7px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .stat b{display:block;font-size:22px;color:var(--burg)}
+  .stat span{font-size:12px;color:var(--dim)}
+  .err{background:#fdf3f2;border:1px solid #f0cfcb;color:#a3231f;padding:10px;border-radius:8px;font-size:13px;margin:8px 0}
+  .ok{background:#eef6ef;border:1px solid #a9d3b4;color:#2f6b3a;padding:10px;border-radius:8px;font-size:13px;margin:8px 0}
+  .gate{max-width:380px;margin:60px auto;padding:0 16px}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><b>CAIRO NIGHTS · ADMIN</b><button id="out" class="hide">LOCK</button></div>
+
+<div class="gate" id="gate">
+  <div class="card">
+    <h3>Owner sign in</h3>
+    <p class="muted">The shop owner only.</p>
+    <div id="gate-msg"></div>
+    <label for="email">Email</label>
+    <input id="email" type="email" value="caironights2026@gmail.com" autocomplete="username" />
+    <label for="code">Password</label>
+    <input id="code" type="password" autocomplete="current-password" />
+    <button class="btn gold" id="go" style="width:100%;margin-top:12px">OPEN</button>
+  </div>
+</div>
+
+<div class="wrap hide" id="app">
+  <div class="tabs" id="tabs">
+    <button data-t="orders" class="on">Orders</button>
+    <button data-t="stats">Stats</button>
+    <button data-t="coupons">Coupons</button>
+    <button data-t="reviews">Reviews</button>
+    <button data-t="offers">10% offers</button>
+  </div>
+  <div id="view"></div>
+</div>
+
+<script>
+var SB = 'https://tflnzeehhqibfvziohvr.supabase.co';
+var SB_KEY = 'sb_publishable_Zy_EMWKMV24gdAJpFCv7-w_9M-QCEjE';
+var session = null;
+try { session = JSON.parse(localStorage.getItem('cn_admin_session') || 'null'); } catch (e) {}
+var state = { tab: 'orders', orders: [], filter: 'all' };
+
+function saveSession(s) {
+  session = s;
+  try { if (s) localStorage.setItem('cn_admin_session', JSON.stringify(s)); else localStorage.removeItem('cn_admin_session'); } catch (e) {}
+}
+function headers() {
+  var h = { 'apikey': SB_KEY, 'Content-Type': 'application/json' };
+  h['Authorization'] = 'Bearer ' + (session && session.access_token ? session.access_token : SB_KEY);
+  return h;
+}
+function refreshSession() {
+  if (!session || !session.refresh_token) return Promise.reject(new Error('no session'));
+  return fetch(SB + '/auth/v1/token?grant_type=refresh_token', {
+    method: 'POST', headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: session.refresh_token })
+  }).then(function (r) { if (!r.ok) throw new Error('refresh'); return r.json(); })
+    .then(function (d) { saveSession({ access_token: d.access_token, refresh_token: d.refresh_token, email: (session && session.email) || '' }); return d; });
+}
+function api(path, opts, retried) {
+  opts = opts || {};
+  opts.headers = Object.assign(headers(), opts.headers || {});
+  return fetch(SB + path, opts).then(function (r) {
+    if (r.status === 401 && !retried) return refreshSession().then(function () { return api(path, opts, true); });
+    if (!r.ok) return r.text().then(function (t) { throw new Error('HTTP ' + r.status + ' ' + t.slice(0, 120)); });
+    if (r.status === 204) return {};
+    return r.json().catch(function () { return {}; });
+  });
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function money(n) { return 'EGP ' + Number(n || 0).toLocaleString('en-US'); }
+function when(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d)) return String(iso);
+  return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+var STATUS = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+var STATUS_AR = { new: 'جديد', confirmed: 'مؤكد', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' };
+
+document.getElementById('go').addEventListener('click', function () {
+  var email = document.getElementById('email').value.trim();
+  var pass = document.getElementById('code').value;
+  var gm = document.getElementById('gate-msg');
+  if (!email || !pass) { gm.innerHTML = '<div class="err">Write the email and the password.</div>'; return; }
+  gm.innerHTML = '<p class="muted">Signing in…</p>';
+  fetch(SB + '/auth/v1/token?grant_type=password', {
+    method: 'POST', headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email, password: pass })
+  }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+    .then(function (res) {
+      if (!res.ok || !res.d.access_token) {
+        gm.innerHTML = '<div class="err">' + esc((res.d && (res.d.error_description || res.d.msg || res.d.error)) || 'Wrong email or password.') + '</div>';
+        return;
+      }
+      saveSession({ access_token: res.d.access_token, refresh_token: res.d.refresh_token, email: email });
+      open();
+    }).catch(function () { gm.innerHTML = '<div class="err">Could not reach the server.</div>'; });
+});
+document.getElementById('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('go').click(); });
+document.getElementById('out').addEventListener('click', function () {
+  saveSession(null);
+  location.reload();
+});
+document.getElementById('tabs').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-t]'); if (!b) return;
+  state.tab = b.getAttribute('data-t');
+  [].forEach.call(document.querySelectorAll('#tabs button'), function (x) { x.classList.toggle('on', x === b); });
+  draw();
+});
+
+function open() {
+  document.getElementById('gate').classList.add('hide');
+  document.getElementById('app').classList.remove('hide');
+  document.getElementById('out').classList.remove('hide');
+  draw();
+}
+function draw() {
+  var v = document.getElementById('view');
+  v.innerHTML = '<p class="muted">Loading…</p>';
+  if (state.tab === 'orders') return drawOrders(v);
+  if (state.tab === 'stats') return drawStats(v);
+  if (state.tab === 'coupons') return drawCoupons(v);
+  if (state.tab === 'reviews') return drawReviews(v);
+  if (state.tab === 'offers') return drawOffers(v);
+}
+
+function drawOrders(v) {
+  api('/rest/v1/orders?select=*&order=created_at.desc&limit=200').then(function (rows) {
+    state.orders = rows || [];
+    var list = state.orders.filter(function (o) { return state.filter === 'all' || o.status === state.filter; });
+    var chips = ['all'].concat(STATUS).map(function (s) {
+      var n = s === 'all' ? state.orders.length : state.orders.filter(function (o) { return o.status === s; }).length;
+      return '<button class="btn sm ' + (state.filter === s ? 'gold' : 'ghost') + '" data-f="' + s + '">' +
+        (s === 'all' ? 'All' : STATUS_AR[s]) + ' (' + n + ')</button>';
+    }).join(' ');
+    v.innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + chips + '</div>' +
+      (list.length ? list.map(orderCard).join('') : '<div class="card"><p class="muted">No orders here yet.</p></div>');
+    v.querySelectorAll('[data-f]').forEach(function (b) {
+      b.addEventListener('click', function () { state.filter = b.getAttribute('data-f'); drawOrders(v); });
+    });
+    v.querySelectorAll('select[data-id]').forEach(function (s) {
+      s.addEventListener('change', function () {
+        api('/rest/v1/orders?id=eq.' + encodeURIComponent(s.getAttribute('data-id')), {
+          method: 'PATCH', body: JSON.stringify({ status: s.value }), headers: { 'Prefer': 'return=minimal' }
+        }).then(function () {
+          var pill = s.closest('.card').querySelector('.pill');
+          pill.className = 'pill ' + s.value;
+          pill.textContent = STATUS_AR[s.value];
+        }).catch(function () { alert('Could not change the status. Try again.'); });
+      });
+    });
+  }).catch(function () { v.innerHTML = '<div class="err">Could not load orders.</div>'; });
+}
+
+function orderCard(o) {
+  var opts = STATUS.map(function (s) { return '<option value="' + s + '"' + (o.status === s ? ' selected' : '') + '>' + STATUS_AR[s] + '</option>'; }).join('');
+  var items = (o.items || []).map(function (it) { return esc(it.name || '') + ' ' + esc(it.sizeLabel || it.size || '') + ' × ' + esc(it.qty || 1); }).join('<br>');
+  return '<div class="card">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+    '<h3>' + esc(o.id) + ' <span class="pill ' + esc(o.status) + '">' + esc(STATUS_AR[o.status] || o.status) + '</span></h3>' +
+    '<span class="muted">' + esc(when(o.created_at)) + '</span></div>' +
+    '<div class="row"><span>Customer</span><b>' + esc(o.name) + '</b></div>' +
+    '<div class="row"><span>Phone</span><b><a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + '</a></b></div>' +
+    '<div class="row"><span>Area</span><b>' + esc(o.area_label || '') + '</b></div>' +
+    '<div class="row"><span>Address</span><b style="text-align:right;max-width:60%">' + esc(o.address) + '</b></div>' +
+    (o.note ? '<div class="row"><span>Notes</span><b style="text-align:right;max-width:60%">' + esc(o.note) + '</b></div>' : '') +
+    '<div class="row"><span>Items</span><b style="text-align:right;max-width:65%">' + items + '</b></div>' +
+    '<div class="row"><span>Subtotal</span><b>' + money(o.subtotal) + '</b></div>' +
+    (Number(o.discount) > 0 ? '<div class="row"><span>Discount' + (o.promo_code ? ' (' + esc(o.promo_code) + ')' : '') + '</span><b>-' + money(o.discount) + '</b></div>' : '') +
+    '<div class="row"><span>Delivery</span><b>' + (Number(o.shipping) > 0 ? money(o.shipping) : 'Free') + '</b></div>' +
+    (Number(o.cod_fee) > 0 ? '<div class="row"><span>Cash on delivery</span><b>+' + money(o.cod_fee) + '</b></div>' : '') +
+    '<div class="row"><span><b>Total</b></span><b>' + money(o.total) + '</b></div>' +
+    '<div class="row"><span>Payment</span><b>' + (o.payment === 'cod' ? 'COD · paid now ' + money(o.paid_upfront) + ' · due ' + money(o.due_on_delivery) : 'InstaPay full') + '</b></div>' +
+    '<label>Status</label><select data-id="' + esc(o.id) + '">' + opts + '</select>' +
+    '<div style="display:flex;gap:8px;margin-top:8px">' +
+    '<a class="btn ghost sm" style="text-decoration:none" href="https://wa.me/2' + esc(String(o.phone || '').replace(/^0/, '')) + '">WhatsApp</a>' +
+    '<a class="btn ghost sm" style="text-decoration:none" href="tel:' + esc(o.phone) + '">Call</a></div>' +
+    '</div>';
+}
+
+function drawStats(v) {
+  var weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+  Promise.all([
+    api('/rest/v1/hits?select=ts,device,page,referrer&ts=gte.' + encodeURIComponent(weekAgo) + '&limit=5000'),
+    api('/rest/v1/orders?select=id,created_at,status,total')
+  ]).then(function (res) {
+    var hits = res[0] || [], orders = res[1] || [];
+    var todayKey = new Date().toDateString();
+    var today = hits.filter(function (h) { return new Date(h.ts).toDateString() === todayKey; }).length;
+    var devices = {}, pages = {}, refs = {};
+    hits.forEach(function (h) {
+      devices[h.device || 'Other'] = (devices[h.device || 'Other'] || 0) + 1;
+      pages[h.page || '/'] = (pages[h.page || '/'] || 0) + 1;
+      if (h.referrer) { try { refs[new URL(h.referrer).hostname] = (refs[new URL(h.referrer).hostname] || 0) + 1; } catch (e) {} }
+    });
+    var ordersToday = orders.filter(function (o) { return new Date(o.created_at).toDateString() === todayKey; }).length;
+    var revenue = orders.filter(function (o) { return o.status !== 'cancelled'; }).reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+    var top = function (obj) {
+      var keys = Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a]; }).slice(0, 5);
+      if (!keys.length) return '<p class="muted">—</p>';
+      return keys.map(function (k) { return '<div class="row"><span>' + esc(k) + '</span><b>' + obj[k] + '</b></div>'; }).join('');
+    };
+    v.innerHTML = '<div class="grid2">' +
+      '<div class="stat"><b>' + today + '</b><span>visits today</span></div>' +
+      '<div class="stat"><b>' + hits.length + '</b><span>visits · 7 days</span></div>' +
+      '<div class="stat"><b>' + ordersToday + '</b><span>orders today</span></div>' +
+      '<div class="stat"><b>' + orders.length + '</b><span>orders total</span></div>' +
+      '</div>' +
+      '<div class="card"><h3>Sales (all orders)</h3><div class="row"><span>Total value</span><b>' + money(revenue) + '</b></div></div>' +
+      '<div class="card"><h3>Devices</h3>' + top(devices) + '</div>' +
+      '<div class="card"><h3>Pages</h3>' + top(pages) + '</div>' +
+      '<div class="card"><h3>Where they came from</h3>' + top(refs) + '</div>';
+  }).catch(function () { v.innerHTML = '<div class="err">Could not load stats.</div>'; });
+}
+
+function drawCoupons(v) {
+  api('/rest/v1/promos?select=*&order=code').then(function (rows) {
+    v.innerHTML = ((rows || []).length ? rows.map(function (c) {
+      return '<div class="card"><h3>' + esc(c.code) + (c.active ? '' : ' <span class="pill cancelled">off</span>') + '</h3>' +
+        '<div class="row"><span>Discount</span><b>' + (c.kind === 'percent' ? c.value + '%' : money(c.value)) + '</b></div>' +
+        '<div class="row"><span>Minimum order</span><b>' + (Number(c.min_subtotal) > 0 ? money(c.min_subtotal) : '—') + '</b></div>' +
+        '<div class="row"><span>Used</span><b>' + (c.used || 0) + (Number(c.max_uses) > 0 ? ' / ' + c.max_uses : '') + '</b></div>' +
+        '<button class="btn ghost sm" data-toggle="' + esc(c.code) + '" data-active="' + (c.active ? 'true' : 'false') + '" style="margin-top:8px">' +
+        (c.active ? 'Turn off' : 'Turn on') + '</button></div>';
+    }).join('') : '<div class="card"><p class="muted">No coupons yet.</p></div>') +
+      '<div class="card"><h3>Add a coupon</h3>' +
+      '<label>Code</label><input id="c-code" placeholder="SUMMER10" autocapitalize="characters" />' +
+      '<label>Type</label><select id="c-type"><option value="percent">Percent</option><option value="amount">Amount (EGP)</option></select>' +
+      '<div class="grid2"><div><label>Value</label><input id="c-value" inputmode="decimal" placeholder="10" /></div>' +
+      '<div><label>Minimum order</label><input id="c-min" inputmode="decimal" placeholder="0" /></div></div>' +
+      '<div class="grid2"><div><label>Max uses (0 = none)</label><input id="c-max" inputmode="numeric" placeholder="0" /></div>' +
+      '<div><label>Note</label><input id="c-note" placeholder="optional" /></div></div>' +
+      '<button class="btn gold" id="c-save" style="width:100%;margin-top:12px">SAVE COUPON</button>' +
+      '<div id="c-msg"></div></div>';
+    v.querySelectorAll('[data-toggle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        api('/rest/v1/promos?code=eq.' + encodeURIComponent(b.getAttribute('data-toggle')), {
+          method: 'PATCH', body: JSON.stringify({ active: b.getAttribute('data-active') !== 'true' }), headers: { 'Prefer': 'return=minimal' }
+        }).then(function () { drawCoupons(v); });
+      });
+    });
+    document.getElementById('c-save').addEventListener('click', function () {
+      var body = {
+        code: document.getElementById('c-code').value.trim().toUpperCase(),
+        kind: document.getElementById('c-type').value,
+        value: Number(document.getElementById('c-value').value || 0),
+        min_subtotal: Number(document.getElementById('c-min').value || 0),
+        max_uses: Number(document.getElementById('c-max').value || 0),
+        note: document.getElementById('c-note').value.trim(),
+        active: true
+      };
+      if (!body.code) { document.getElementById('c-msg').innerHTML = '<div class="err">Write a code.</div>'; return; }
+      api('/rest/v1/promos?on_conflict=code', {
+        method: 'POST', body: JSON.stringify(body),
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' }
+      }).then(function () { drawCoupons(v); })
+        .catch(function () { document.getElementById('c-msg').innerHTML = '<div class="err">Could not save the coupon.</div>'; });
+    });
+  }).catch(function () { v.innerHTML = '<div class="err">Could not load coupons.</div>'; });
+}
+
+function drawReviews(v) {
+  api('/rest/v1/reviews?select=*&order=created_at.desc&limit=200').then(function (rows) {
+    v.innerHTML = (rows || []).length ? rows.map(function (r) {
+      return '<div class="card"><h3>' + esc(r.product_name || r.product_id) + ' <span class="pill ' + (r.approved ? 'delivered' : 'new') + '">' + (r.approved ? 'approved' : 'waiting') + '</span></h3>' +
+        '<div class="row"><span>' + esc(r.name) + '</span><b>' + '★'.repeat(Number(r.rating) || 5) + '</b></div>' +
+        '<p style="margin:6px 0;font-size:14px">' + esc(r.body) + '</p>' +
+        '<div class="row"><span class="muted">' + esc(when(r.created_at)) + '</span></div>' +
+        '<div style="display:flex;gap:8px;margin-top:8px">' +
+        '<button class="btn sm gold" data-rv="' + esc(r.id) + '" data-st="true">Approve</button>' +
+        '<button class="btn sm ghost" data-rv="' + esc(r.id) + '" data-st="false">Hide</button></div></div>';
+    }).join('') : '<div class="card"><p class="muted">No reviews yet.</p></div>';
+    v.querySelectorAll('[data-rv]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        api('/rest/v1/reviews?id=eq.' + encodeURIComponent(b.getAttribute('data-rv')), {
+          method: 'PATCH', body: JSON.stringify({ approved: b.getAttribute('data-st') === 'true' }), headers: { 'Prefer': 'return=minimal' }
+        }).then(function () { drawReviews(v); });
+      });
+    });
+  }).catch(function () { v.innerHTML = '<div class="err">Could not load reviews.</div>'; });
+}
+
+function drawOffers(v) {
+  api('/rest/v1/phone_offers?select=*&order=activated_at.desc&limit=100').then(function (rows) {
+    v.innerHTML = '<div class="card"><h3>Give 10% to a phone</h3>' +
+      '<p class="muted">For a customer who sent a video of the perfume. The discount applies on their next order and closes after it is used.</p>' +
+      '<label>Phone</label><input id="p-phone" inputmode="tel" placeholder="01xxxxxxxxx" />' +
+      '<button class="btn gold" id="p-save" style="width:100%;margin-top:10px">ACTIVATE 10%</button><div id="p-msg"></div></div>' +
+      ((rows || []).length ? rows.map(function (p) {
+        return '<div class="card"><h3>' + esc(p.phone) + ' <span class="pill ' + (String(p.status) === 'active' ? 'confirmed' : 'cancelled') + '">' + esc(p.status) + '</span></h3>' +
+          '<div class="row"><span>Activated</span><b>' + esc(when(p.activated_at)) + '</b></div>' +
+          (p.used_at ? '<div class="row"><span>Used</span><b>' + esc(when(p.used_at)) + '</b></div>' : '') +
+          (String(p.status) === 'active' ? '<button class="btn ghost sm" data-off="' + esc(p.phone) + '" style="margin-top:8px">Turn off</button>' : '') + '</div>';
+      }).join('') : '');
+    document.getElementById('p-save').addEventListener('click', function () {
+      var ph = document.getElementById('p-phone').value.trim();
+      api('/rest/v1/phone_offers?on_conflict=phone', {
+        method: 'POST',
+        body: JSON.stringify({ phone: ph, status: 'active', activated_at: new Date().toISOString(), used_at: null }),
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' }
+      }).then(function () { drawOffers(v); })
+        .catch(function () { document.getElementById('p-msg').innerHTML = '<div class="err">Could not save the number.</div>'; });
+    });
+    v.querySelectorAll('[data-off]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        api('/rest/v1/phone_offers?phone=eq.' + encodeURIComponent(b.getAttribute('data-off')), {
+          method: 'PATCH', body: JSON.stringify({ status: 'off' }), headers: { 'Prefer': 'return=minimal' }
+        }).then(function () { drawOffers(v); });
+      });
+    });
+  }).catch(function () { v.innerHTML = '<div class="err">Could not load the offers.</div>'; });
+}
+
+if (session && session.access_token) {
+  api('/rest/v1/orders?select=id&limit=1').then(function () { open(); }).catch(function () { saveSession(null); });
+}
+</script>
+</body>
+</html>

@@ -16,6 +16,31 @@
     busy: false
   };
 
+  /* CAIRO NIGHTS backend: Supabase (free). The key below is the public
+     publishable key - every table is protected by row level security. */
+  var SB = 'https://tflnzeehhqibfvziohvr.supabase.co';
+  var SB_KEY = 'sb_publishable_Zy_EMWKMV24gdAJpFCv7-w_9M-QCEjE';
+  function sbHeaders(extra) {
+    return Object.assign({ 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, extra || {});
+  }
+  function sbPost(path, body) {
+    return fetch(SB + path, { method: 'POST', headers: sbHeaders(), body: JSON.stringify(body || {}) })
+      .then(function (r) { if (!r.ok) return r.text().then(function (t) { throw new Error('backend ' + r.status); }); return r.json().catch(function () { return {}; }); });
+  }
+  function sbGet(path) {
+    return fetch(SB + path, { headers: sbHeaders() }).then(function (r) { return r.json(); });
+  }
+  function sbRpc(fn, args) { return sbPost('/rest/v1/rpc/' + fn, args || {}); }
+  function deviceName() {
+    var ua = navigator.userAgent || '';
+    var m = ua.match(/Android[^;]*;\s*([^;)]+)/i);
+    if (m) return 'Android ' + m[1].replace(/Build.*/, '').trim();
+    if (/iPhone/i.test(ua)) return 'iPhone';
+    if (/iPad/i.test(ua)) return 'iPad';
+    if (/Windows/i.test(ua)) return 'Windows';
+    if (/Macintosh/i.test(ua)) return 'Mac';
+    return 'Other';
+  }
   var $ = function (sel) { return document.querySelector(sel); };
   var view = $('#view');
   var layers = $('#layers');
@@ -398,12 +423,58 @@
       if (location.hash !== want) history.pushState({ p: id }, '', want);
     } catch (e) {}
   }
+  function wireReviews() {
+    var f = document.getElementById('rv-form');
+    if (!f) return;
+    var pid = S.openId;
+    var prod = byId(pid) || {};
+    document.getElementById('rv-send').addEventListener('click', function () { submitReview(pid, prod.name || ''); });
+    loadReviews(pid);
+  }
+
   function closeProduct() {
     layers.innerHTML = '';
     document.title = S.settings.brand;
     try {
       if (productIdFromPath()) history.pushState({}, '', location.pathname + location.search);
     } catch (e) {}
+  }
+  /* ---------- reviews (owner approves every one in the admin) ---------- */
+  function reviewStars(n) {
+    var s = '';
+    for (var i = 1; i <= 5; i++) s += (i <= n ? '\u2605' : '\u2606');
+    return s;
+  }
+  function renderReviewList(box, list) {
+    if (!list.length) { box.innerHTML = '<p class="notes" style="margin:0">No reviews yet. If you bought this one, be the first.</p>'; return; }
+    box.innerHTML = list.map(function (r) {
+      return '<div class="rv"><div class="rv-h"><b>' + esc(r.name || 'Customer') + '</b>' +
+        '<span class="rv-s">' + reviewStars(Number(r.rating) || 5) + '</span></div>' +
+        '<p class="rv-t">' + esc(r.text || '') + '</p></div>';
+    }).join('');
+  }
+  function loadReviews(pid) {
+    var box = document.querySelector('[data-rv="' + pid + '"]');
+    if (!box) return;
+    sbGet('/rest/v1/reviews?select=name,rating,body,created_at&product_id=eq.' + encodeURIComponent(pid) + '&approved=is.true&order=created_at.desc&limit=20')
+      .then(function (list) {
+        renderReviewList(box, (list || []).map(function (r) { return { name: r.name, rating: r.rating, text: r.body }; }));
+      }).catch(function () {});
+  }
+  function submitReview(pid, pname) {
+    var f = document.getElementById('rv-form');
+    if (!f) return;
+    var name = f.rvName.value.trim(), phone = f.rvPhone.value.trim(), text = f.rvText.value.trim();
+    var rating = Number(f.rvRating.value) || 5;
+    var msg = document.getElementById('rv-msg');
+    if (!name || !text) { msg.innerHTML = '<span style="color:#a3231f">Add your name and a line about the perfume.</span>'; return; }
+    msg.textContent = 'Sending...';
+    sbPost('/rest/v1/reviews', { product_id: pid, product_name: pname, name: name, phone: phone, rating: rating, body: text, approved: false }).then(function () {
+      f.reset();
+      msg.innerHTML = '<span style="color:#2f6b3a">Thank you - your review shows after the shop approves it.</span>';
+    }).catch(function () {
+      msg.innerHTML = '<span style="color:#a3231f">Could not send the review. Try again.</span>';
+    });
   }
   function drawProduct() {
     var p = byId(S.openId);
@@ -425,6 +496,14 @@
       '<p class="notes">' + (p.notes && p.notes.length ? esc(p.notes.join(' \u00b7 ')) : 'Notes coming soon') + '</p>' +
       (usage ? '<p class="usage-line">' + esc(usage) + '</p>' : '') +
       '<p class="cat-line">' + catLine(p) + '</p>' +
+      '<div class="rv-wrap"><h4 class="rv-h4">Reviews</h4><div class="rv-list" data-rv="' + esc(p.id) + '"></div>' +
+      '<form id="rv-form" class="rv-form">' +
+      '<div class="rv-row"><input name="rvName" placeholder="Your name" maxlength="40" />' +
+      '<input name="rvPhone" placeholder="Phone (optional)" inputmode="tel" /></div>' +
+      '<select name="rvRating"><option value="5">\u2605\u2605\u2605\u2605\u2605</option><option value="4">\u2605\u2605\u2605\u2605</option><option value="3">\u2605\u2605\u2605</option><option value="2">\u2605\u2605</option><option value="1">\u2605</option></select>' +
+      '<textarea name="rvText" placeholder="How is it on you?" maxlength="600"></textarea>' +
+      '<button type="button" class="btn ghost" id="rv-send">Add my review</button>' +
+      '<div id="rv-msg" class="notes" style="margin:8px 0 0"></div></form></div>' +
       '<div class="sizes">' + sizes + '</div>' +
       '<div class="sheet-foot">' +
       '<div class="rowline total"><span>Price</span><span>' + money(price) + '</span></div>' +
@@ -433,6 +512,7 @@
       '</div>' +
       '</div></div>';
     document.title = p.name + ' | ' + S.settings.brand;
+    try { wireReviews(); } catch (e) {}
   }
 
   /* ---------- cart ---------- */
@@ -630,7 +710,11 @@
     S.phoneOffer = null;
     renderPhoneOffer();
     if (!key || S.promo) return;
-    /* no server on the static store: the phone reward is settled by the shop on WhatsApp */
+    sbRpc('check_phone_offer', { p_phone: key }).then(function (d) {
+      if (!d || !d.eligible || S.promo) return;
+      S.phoneOffer = { discount: Math.round(cartSubtotal() * 0.10) };
+      renderPhoneOffer();
+    }).catch(function () {});
   }
 
   function instapayBlock(t) {
@@ -657,12 +741,19 @@
     var code = ($('#f-promo').value || '').trim();
     var msg = $('#promo-msg');
     if (!code) { msg.innerHTML = '<span style="color:#a3231f">Type a promo code first.</span>'; return; }
-    /* no server on the static store: the code travels with the order and the shop
-       applies it when the order is confirmed on WhatsApp. */
-    S.promo = null;
-    S.promoText = code.toUpperCase();
-    updateTotals();
-    msg.innerHTML = '<span style="color:#5a1226">' + esc(S.promoText) + ' goes with your order - we apply it and confirm on WhatsApp.</span>';
+    msg.textContent = 'Checking...';
+    sbRpc('check_promo', { p_code: code, p_subtotal: cartSubtotal() }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'This promo code is not valid.');
+      S.promo = { code: d.code, discount: d.discount, type: d.type, value: d.value };
+      S.promoText = d.code;
+      updateTotals();
+      msg.innerHTML = '<span style="color:#2f6b3a">' + esc(d.code) + ' applied: &minus;' + money(d.discount) + '</span>';
+    }).catch(function (e) {
+      S.promo = null;
+      S.promoText = '';
+      updateTotals();
+      msg.innerHTML = '<span style="color:#a3231f">' + esc(e.message || 'This promo code is not valid.') + '</span>';
+    });
   }
 
   function onShot(e) {
@@ -750,6 +841,22 @@
       paidUpfront: t.dueNow,
       dueOnDelivery: t.dueLater
     };
+    /* record it on the Google backend, but never wait for it: the WhatsApp
+       message is what the shop actually works from. */
+    sbPost('/rest/v1/orders', {
+      id: data.orderId,
+      customer: { name: payload.customer.name, phone: payload.customer.phone, address: payload.customer.address, areaId: payload.customer.areaId, note: payload.customer.note, areaLabel: (t.area ? t.area.label : '') },
+      items: S.cart.map(function (i) {
+        var pr = byId(i.productId) || {};
+        return { productId: i.productId, name: pr.name || '', size: i.size, sizeLabel: sizeLabel(pr, String(i.size)), qty: i.qty, price: (pr.prices && pr.prices[i.size]) || 0 };
+      }),
+      subtotal: data.subtotal, discount: data.discount, promoCode: data.promoCode,
+      shipping: data.shipping, codFee: data.codFee, total: data.total,
+      payment: data.payment, paidUpfront: data.paidUpfront, dueOnDelivery: data.dueOnDelivery,
+      source: 'github'
+    }).then(function () {
+      if (S.phoneOffer) sbRpc('use_phone_offer', { p_phone: payload.customer.phone, p_order: data.orderId }).catch(function () {});
+    }).catch(function () {});
     S.busy = false;
     S.cart = [];
     S.promoText = '';
@@ -894,6 +1001,11 @@
     else if (a === 'close') { closeProduct(); }
     else if (a === 'veil') { if (e.target === el) closeProduct(); }
   });
+
+  /* ---------- visit counter: first party, no cookies, no personal data ---------- */
+  try {
+    sbPost('/rest/v1/hits', { page: location.pathname, referrer: document.referrer || '', device: deviceName() }).catch(function () {});
+  } catch (e) {}
 
   window.addEventListener('popstate', function () {
     var pid = productIdFromPath();
