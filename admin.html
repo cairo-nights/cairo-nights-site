@@ -67,6 +67,7 @@
     <button data-t="coupons">Coupons</button>
     <button data-t="reviews">Reviews</button>
     <button data-t="offers">10% offers</button>
+    <button data-t="expenses">Expenses</button>
   </div>
   <div id="view"></div>
 </div>
@@ -161,6 +162,7 @@ function draw() {
   if (state.tab === 'coupons') return drawCoupons(v);
   if (state.tab === 'reviews') return drawReviews(v);
   if (state.tab === 'offers') return drawOffers(v);
+  if (state.tab === 'expenses') return drawExpenses(v);
 }
 
 function drawOrders(v) {
@@ -348,6 +350,20 @@ function drawOffers(v) {
       });
     });
   }).catch(function () { v.innerHTML = '<div class="err">Could not load the offers.</div>'; });
+}
+
+function drawExpenses(v) {
+  api('/rest/v1/expenses?select=*&order=date.desc&limit=300').then(function (rows) {
+    var total = (rows || []).reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+    v.innerHTML = '<div class="card"><h3>Expenses</h3><div class="row"><span>Total</span><b>' + money(total) + '</b></div></div>' +
+      ((rows || []).length ? rows.map(function (e) {
+        return '<div class="card"><h3>' + esc(e.title) + ' <span class="pill">' + money(e.amount) + '</span></h3>' +
+          '<div class="row"><span>Date</span><b>' + esc(e.date || '') + '</b></div>' +
+          (e.category ? '<div class="row"><span>Category</span><b>' + esc(e.category) + '</b></div>' : '') +
+          (e.note ? '<div class="row"><span>Note</span><b style="text-align:right;max-width:60%">' + esc(e.note) + '</b></div>' : '') +
+          '</div>';
+      }).join('') : '<div class="card"><p class="muted">No expenses yet.</p></div>');
+  }).catch(function () { v.innerHTML = '<div class="err">Could not load expenses.</div>'; });
 }
 
 if (session && session.access_token) {
