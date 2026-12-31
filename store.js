@@ -845,14 +845,19 @@
        message is what the shop actually works from. */
     sbPost('/rest/v1/orders', {
       id: data.orderId,
-      customer: { name: payload.customer.name, phone: payload.customer.phone, address: payload.customer.address, areaId: payload.customer.areaId, note: payload.customer.note, areaLabel: (t.area ? t.area.label : '') },
+      name: payload.customer.name,
+      phone: payload.customer.phone,
+      address: payload.customer.address,
+      area_id: payload.customer.areaId,
+      area_label: (t.area ? t.area.label : ''),
+      note: payload.customer.note,
       items: S.cart.map(function (i) {
         var pr = byId(i.productId) || {};
         return { productId: i.productId, name: pr.name || '', size: i.size, sizeLabel: sizeLabel(pr, String(i.size)), qty: i.qty, price: (pr.prices && pr.prices[i.size]) || 0 };
       }),
-      subtotal: data.subtotal, discount: data.discount, promoCode: data.promoCode,
-      shipping: data.shipping, codFee: data.codFee, total: data.total,
-      payment: data.payment, paidUpfront: data.paidUpfront, dueOnDelivery: data.dueOnDelivery,
+      subtotal: data.subtotal, discount: data.discount, promo_code: data.promoCode,
+      shipping: data.shipping, cod_fee: data.codFee, total: data.total,
+      payment: data.payment, paid_upfront: data.paidUpfront, due_on_delivery: data.dueOnDelivery,
       source: 'github'
     }).then(function () {
       if (S.phoneOffer) sbRpc('use_phone_offer', { p_phone: payload.customer.phone, p_order: data.orderId }).catch(function () {});
