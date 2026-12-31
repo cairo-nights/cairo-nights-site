@@ -76,7 +76,6 @@
     'gamr': 'Dupe of Althaïr',
     'mehrab': 'Dupe of Decision',
     'layali': 'Dupe of Outlands',
-    'gheima': 'Dupe of Bianco Latte',
     'taj': 'Dupe of Tobacco Vanille',
     'wisal': 'Dupe of Dama Bianca',
     'layla': 'Dupe of Love Hibiscus',
