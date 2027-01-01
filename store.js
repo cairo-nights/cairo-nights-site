@@ -230,8 +230,10 @@
     if (s) return '<div class="' + cls + '"><img src="' + esc(s) + '" alt="' + esc(p.name) + '" loading="lazy" data-name="' + esc(p.name) + '" onerror="cnNoPhoto(this)" /></div>';
     return '<div class="' + cls + '"><div class="namecard">' + esc(p.name) + '</div></div>';
   }
-  /* a product can carry extra photos (p.photos) shown as a small gallery on its page */
-  function galleryFor(p) {
+  /* a product can carry extra photos for a size (p.photosBySize) or for every size
+     (p.photos); they show as a small gallery on its page */
+  function galleryFor(p, size) {
+    if (p && p.photosBySize && size && p.photosBySize[size] && p.photosBySize[size].length) return p.photosBySize[size].slice();
     if (p && p.photos && p.photos.length) return p.photos.slice();
     return (p && p.photo) ? [p.photo] : [];
   }
@@ -490,13 +492,13 @@
         '<b>' + sizeLabel(p, s) + '</b><span>' + money(p.prices[s]) + '</span></button>';
     }).join('');
     var price = (p.prices && p.prices[S.size]) || fromPrice(p);
-    var shots = galleryFor(p);
+    var shots = galleryFor(p, S.size);
     var shotIdx = (S.shot > 0 && S.shot < shots.length) ? S.shot : 0;
     var shotsBlock = (shots.length > 1
       ? '<div class="shots">' + shots.map(function (s2, i2) {
           return '<button type="button" class="shot' + (i2 === shotIdx ? ' is-on' : '') + '" data-a="shot" data-i="' + i2 + '" aria-label="Photo ' + (i2 + 1) + '"><img src="' + esc(s2) + '" alt="" loading="lazy" /></button>';
         }).join('') + '</div>'
-      : '') + (p.photoNote ? '<p class="shot-note">' + esc(p.photoNote) + '</p>' : '');
+      : '');
     var detailLine = productDetailLine(p);
     var description = String(p.description || '').trim();
     var usage = usageLine(p);
@@ -535,7 +537,7 @@
       var p = byId(i.productId);
       if (!p) return '';
       return '<div class="citem">' +
-        (p.photo ? '<img src="' + esc(p.photo) + '" alt="" />' : '<div class="thumb"></div>') +
+        ((galleryFor(p, i.size)[0] || p.photo) ? '<img src="' + esc(galleryFor(p, i.size)[0] || p.photo) + '" alt="" />' : '<div class="thumb"></div>') +
         '<div><div class="card-name" style="font-size:14px">' + esc(p.name) + '</div>' +
         '<div class="card-price">' + sizeLabel(p, i.size) + ' &middot; ' + money(p.prices[i.size]) + '</div></div>' +
         '<div class="qty"><button data-a="minus" data-i="' + idx + '">&minus;</button><span>' + i.qty + '</span>' +
@@ -989,7 +991,7 @@
       var grid = document.getElementById('grid');
       if (grid && grid.scrollIntoView) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    else if (a === 'size') { S.size = el.getAttribute('data-size'); drawProduct(); }
+    else if (a === 'size') { S.size = el.getAttribute('data-size'); S.shot = 0; drawProduct(); }
     else if (a === 'shot') { S.shot = Number(el.getAttribute('data-i')) || 0; drawProduct(); }
     else if (a === 'add') {
       var pid = S.openId;
@@ -1042,6 +1044,11 @@
       if (p.photo && p.photo.indexOf('http') !== 0) p.photo = String(p.photo).replace(/^\/+/, '');
       if (p.photos && p.photos.length) p.photos = p.photos.map(function (ph) {
         return (ph && ph.indexOf('http') !== 0) ? String(ph).replace(/^\/+/, '') : ph;
+      });
+      if (p.photosBySize) Object.keys(p.photosBySize).forEach(function (k) {
+        p.photosBySize[k] = (p.photosBySize[k] || []).map(function (ph) {
+          return (ph && ph.indexOf('http') !== 0) ? String(ph).replace(/^\/+/, '') : ph;
+        });
       });
       return p;
     });
