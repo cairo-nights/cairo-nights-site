@@ -225,9 +225,15 @@
     d.textContent = img.getAttribute('data-name') || '';
     if (img.parentNode) img.parentNode.replaceChild(d, img);
   };
-  function photoBox(p, cls) {
-    if (p.photo) return '<div class="' + cls + '"><img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy" data-name="' + esc(p.name) + '" onerror="cnNoPhoto(this)" /></div>';
+  function photoBox(p, cls, src) {
+    var s = src || p.photo;
+    if (s) return '<div class="' + cls + '"><img src="' + esc(s) + '" alt="' + esc(p.name) + '" loading="lazy" data-name="' + esc(p.name) + '" onerror="cnNoPhoto(this)" /></div>';
     return '<div class="' + cls + '"><div class="namecard">' + esc(p.name) + '</div></div>';
+  }
+  /* a product can carry extra photos (p.photos) shown as a small gallery on its page */
+  function galleryFor(p) {
+    if (p && p.photos && p.photos.length) return p.photos.slice();
+    return (p && p.photo) ? [p.photo] : [];
   }
 
   var IG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.7" r="1.05" fill="currentColor" stroke="none"/></svg>';
@@ -412,6 +418,7 @@
     if (!p) return;
     S.openId = id;
     S.size = (p.prices && p.prices['50']) ? '50' : Object.keys(p.prices || {})[0] || '50';
+    S.shot = 0;
     drawProduct();
   }
   function openProduct(id) {
@@ -483,12 +490,20 @@
         '<b>' + sizeLabel(p, s) + '</b><span>' + money(p.prices[s]) + '</span></button>';
     }).join('');
     var price = (p.prices && p.prices[S.size]) || fromPrice(p);
+    var shots = galleryFor(p);
+    var shotIdx = (S.shot > 0 && S.shot < shots.length) ? S.shot : 0;
+    var shotsBlock = (shots.length > 1
+      ? '<div class="shots">' + shots.map(function (s2, i2) {
+          return '<button type="button" class="shot' + (i2 === shotIdx ? ' is-on' : '') + '" data-a="shot" data-i="' + i2 + '" aria-label="Photo ' + (i2 + 1) + '"><img src="' + esc(s2) + '" alt="" loading="lazy" /></button>';
+        }).join('') + '</div>'
+      : '') + (p.photoNote ? '<p class="shot-note">' + esc(p.photoNote) + '</p>' : '');
     var detailLine = productDetailLine(p);
     var description = String(p.description || '').trim();
     var usage = usageLine(p);
     layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet">' +
       '<button class="x" data-a="close">&times;</button>' +
-      photoBox(p, 'big-photo') +
+      photoBox(p, 'big-photo', shots[shotIdx]) +
+      shotsBlock +
       '<h3>' + esc(p.name) + '</h3>' +
       (detailLine ? '<p class="dupe">' + esc(detailLine) + '</p>' : '') +
       (description ? '<p class="notes product-description">' + esc(description) + '</p>' : '') +
@@ -975,6 +990,7 @@
       if (grid && grid.scrollIntoView) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     else if (a === 'size') { S.size = el.getAttribute('data-size'); drawProduct(); }
+    else if (a === 'shot') { S.shot = Number(el.getAttribute('data-i')) || 0; drawProduct(); }
     else if (a === 'add') {
       var pid = S.openId;
       var found = S.cart.filter(function (i) { return i.productId === pid && i.size === S.size; })[0];
@@ -1024,6 +1040,9 @@
       /* photo paths are stored relative (photos/x.jpg); the product pages live at
          /p/<id>, where a relative path would point at /p/photos/... instead. */
       if (p.photo && p.photo.indexOf('http') !== 0) p.photo = String(p.photo).replace(/^\/+/, '');
+      if (p.photos && p.photos.length) p.photos = p.photos.map(function (ph) {
+        return (ph && ph.indexOf('http') !== 0) ? String(ph).replace(/^\/+/, '') : ph;
+      });
       return p;
     });
     S.areas = data.areas || [];
