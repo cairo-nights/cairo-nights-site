@@ -362,6 +362,29 @@
         '<span class="qprice">' + money(fromPrice(p)) + '</span></button>';
     }).join('');
   }
+  /* one row of chips on the home page; everything else lives here */
+  var FILTER_CATS = [
+    { id: 'all', label: 'All' }, { id: 'women', label: 'For Women' }, { id: 'men', label: 'For Men' },
+    { id: 'unisex', label: 'Unisex' }, { id: 'summer', label: 'Summer' }, { id: 'winter', label: 'Winter' },
+    { id: 'musk', label: 'Musks' }, { id: 'oud', label: 'Oud' }
+  ];
+  function filterRow(title, items, cur, kind) {
+    return '<p class="fs-h">' + title + '</p><div class="fs-row">' + items.map(function (it) {
+      return '<button class="fs-chip' + (it.id === cur ? ' on' : '') + '" data-a="fset" data-k="' + kind +
+        '" data-v="' + esc(it.id) + '">' + esc(it.label) + '</button>';
+    }).join('') + '</div>';
+  }
+  function openFilters() {
+    var n = S.products.filter(function (p) { return inCat(p, S.cat) && inUse(p, S.use); }).length;
+    layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet filter-sheet">' +
+      '<button class="x" data-a="close">&times;</button>' +
+      '<h3>فلتر</h3>' +
+      filterRow('Category', FILTER_CATS, S.cat, 'cat') +
+      filterRow('Occasion', [{ id: 'all', label: 'Every occasion' }].concat(USES), S.use, 'use') +
+      '<button class="btn" data-a="fclose">Show ' + n + ' ' + (n === 1 ? 'perfume' : 'perfumes') + '</button>' +
+      '</div></div>';
+  }
+
   function openSearch() {
     layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet search-sheet">' +
       '<button class="x" data-a="close">&times;</button>' +
@@ -427,8 +450,11 @@
       });
     }
     [].slice.call(document.querySelectorAll('.catbtn')).forEach(function (b) {
+      if (!b.hasAttribute('data-cat')) return;
       b.classList.toggle('on', b.getAttribute('data-cat') === S.cat);
     });
+    var fb = document.getElementById('fbtn');
+    if (fb) fb.classList.toggle('on', S.use !== 'all' || ['summer', 'winter', 'musk', 'oud'].indexOf(S.cat) >= 0);
     [].slice.call(document.querySelectorAll('.usebtn')).forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-use') === S.use);
     });
@@ -499,15 +525,13 @@
       '<section class="hero"><img src="' + esc(heroPhoto) + '" alt="CAIRO NIGHTS" /></section>' +
       '<section class="sec" style="padding-bottom:0"><p class="eyebrow">' + esc(S.settings.brand) + '</p>' +
       '<h2 class="sec-h">Egyptian perfume, made in Cairo</h2>' +
-      '<p style="text-align:center;color:#7a6366;max-width:46ch;margin:0 auto">Perfumes, musks and oud, bottled in three sizes. ' +
-      'Pay by InstaPay, or cash on delivery, and we deliver anywhere in Egypt.</p></section>' +
+      '<p class="home-line">Perfumes, musks and oud, in three sizes.</p></section>' +
       '<section class="sec"><p class="eyebrow">The collection</p><h2 class="sec-h">Shop all</h2>' +
-      '<div class="cats">' + [{ id: 'all', label: 'All' }].concat(CAT_GROUPS).map(function (c) {
+      '<div class="cats cats-main">' +
+      [{ id: 'all', label: 'All' }, { id: 'women', label: 'Women' }, { id: 'men', label: 'Men' }, { id: 'unisex', label: 'Unisex' }].map(function (c) {
         return '<button class="catbtn' + (c.id === 'all' ? ' on' : '') + '" data-a="cat" data-cat="' + c.id + '">' + esc(c.label) + '</button>';
-      }).join('') + '</div>' +
-      '<div class="cats cats-use">' + [{ id: 'all', label: 'Every occasion' }].concat(USES).map(function (u) {
-        return '<button class="usebtn' + (u.id === 'all' ? ' on' : '') + '" data-a="use" data-use="' + u.id + '">' + esc(u.label) + '</button>';
-      }).join('') + '</div>' +
+      }).join('') +
+      '<button class="catbtn filterbtn" id="fbtn" data-a="filters">فلتر</button></div>' +
       '<p class="catline" id="catline">All perfumes &middot; ' + S.products.length + ' perfumes</p>' +
       '<div class="grid" id="grid">' + cards + '</div></section>' +
       '<section class="sec"><p class="eyebrow">How it works</p><h2 class="sec-h">Ordering</h2>' +
@@ -647,7 +671,7 @@
       ratingLineHtml(p.id, 'rate-line') +
       '<div class="sheet-foot"><div class="footbar">' +
       '<div class="footprice"><small>Price</small><b>' + money(price) + '</b></div>' +
-      '<button class="btn" data-a="add">أضف للسلة</button>' +
+      '<button class="btn" data-a="add" aria-label="Add to cart">Add to cart</button>' +
       '<a class="wabtn" href="' + esc(orderHref(p, S.size, price)) + '" target="_blank" rel="noopener" aria-label="اطلب على واتساب">' + WA_ICON + '<span>اطلب</span></a>' +
       '</div></div>' +
       '<div class="rv-wrap"><h4 class="rv-h4">Reviews</h4><div class="rv-list" data-rv="' + esc(p.id) + '"></div>' +
@@ -1109,6 +1133,17 @@
     }
     else if (a === 'menu') { e.preventDefault(); openMenu(); }
     else if (a === 'search') { e.preventDefault(); openSearch(); }
+    else if (a === 'filters') { e.preventDefault(); openFilters(); }
+    else if (a === 'fset') {
+      var fk = el.getAttribute('data-k'), fv = el.getAttribute('data-v');
+      if (fk === 'cat') applyCat(fv); else applyUse(fv);
+      openFilters();
+    }
+    else if (a === 'fclose') {
+      layers.innerHTML = '';
+      var g3 = document.getElementById('grid');
+      if (g3 && g3.scrollIntoView) g3.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     else if (a === 'rvtoggle') {
       var wrap = document.getElementById('rv-formwrap');
       if (!wrap) return;
@@ -1153,7 +1188,7 @@
       if (found) found.qty += 1; else S.cart.push({ productId: pid, size: S.size, qty: 1 });
       saveCart(); updateBadge();
       drawProduct();
-      toast('اتضاف للسلة');
+      toast('Added to cart');
     }
     else if (a === 'cart') { openCart(); }
     else if (a === 'copyhandle') {

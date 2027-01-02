@@ -410,3 +410,24 @@ input.bad,textarea.bad,select.bad{border-color:#a3231f !important;background:#fd
 /* search box: drop the browser's own clear cross */
 input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+
+/* ---------- calmer home: one line under the title, one row of chips ---------- */
+.home-line{margin:8px auto 0;max-width:36ch;text-align:center;color:#7a6366;font-size:14px;line-height:1.5}
+.cats-main{padding:14px 0 12px;gap:7px}
+.cats-main .catbtn{padding:8px 12px;font-size:12.5px}
+.filterbtn{border-color:var(--gold);color:var(--burg);font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.filterbtn:before{content:"";width:9px;height:9px;border:1.5px solid currentColor;border-radius:2px;
+  border-bottom-width:3px;display:inline-block}
+.filterbtn.on{background:var(--gold2);border-color:var(--gold2);color:#fff}
+.fs-h{margin:16px 0 8px;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold2)}
+.fs-row{display:flex;flex-wrap:wrap;gap:8px}
+.fs-chip{border:1px solid var(--line);background:#fff;color:var(--burg);padding:8px 14px;border-radius:999px;font-size:13px}
+.fs-chip:hover{border-color:var(--gold)}
+.fs-chip.on{background:var(--burg);border-color:var(--burg);color:var(--gold)}
+.filter-sheet .btn{margin-top:18px}
+
+/* ---------- RTL / machine-translated page: keep the layout sane ---------- */
+.sheet h3{padding-right:44px}
+.size b,.size span{direction:ltr}
+.citem .card-price{direction:ltr;text-align:start}
+.citem .qty{direction:ltr}
