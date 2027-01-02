@@ -13,6 +13,7 @@
     size: '50',
     shot: null,
     promo: null,
+    ratings: {},
     busy: false
   };
 
@@ -141,11 +142,17 @@
     var u = USES.filter(function (x) { return x.id === id; })[0];
     return u ? u.label : '';
   }
-  function usageLine(p) { return usesOf(p).map(useLabel).filter(Boolean).join(' \u00b7 '); }
+  function usageLine(p) { return usesOf(p).map(useLabel).filter(Boolean).join(' · '); }
   function inUse(p, use) { return !use || use === 'all' || usesOf(p).indexOf(use) >= 0; }
   function useCount(use) { return S.products.filter(function (p) { return inUse(p, use); }).length; }
   function refLine(p) { return (p && p.dupeOf ? 'Dupe of ' + p.dupeOf : '') || (p && REFS[p.id]) || ''; }
-  function productDetailLine(p) { return [p && p.tier, refLine(p)].filter(Boolean).join(' \u00b7 '); }
+  /* the original a perfume is based on, taken from the same field the sheet uses
+     (p.dupeOf when the data carries it, else the REFS table). "Creation" gives ''. */
+  function refOriginal(p) {
+    var m = /^Dupe of\s+(.+)$/i.exec(refLine(p) || '');
+    return m ? m[1].trim() : '';
+  }
+  function productDetailLine(p) { return [p && p.tier, refLine(p)].filter(Boolean).join(' · '); }
   function sizeLabel(p, s) {
     if (p && p.sizeLabels && p.sizeLabels[s]) return p.sizeLabels[s];
     return s + ' ml';
@@ -261,6 +268,105 @@
       '</footer>';
   }
 
+  /* ---------- real ratings (only approved reviews, never invented) ---------- */
+  function starsHtml(avg) {
+    var full = Math.round(Number(avg) || 0);
+    var out = '';
+    for (var i = 1; i <= 5; i++) out += (i <= full ? '★' : '☆');
+    return '<span class="stars">' + out + '</span>';
+  }
+  function ratingLineHtml(id, cls) {
+    var r = S.ratings && S.ratings[id];
+    if (!r || !r.count) return '';
+    return '<div class="' + (cls || 'rate-line') + '">' + starsHtml(r.avg) +
+      ' <b>' + (Math.round(r.avg * 10) / 10).toFixed(1) + '</b> <span>(' + r.count + ')</span></div>';
+  }
+  function loadAllRatings() {
+    return sbGet('/rest/v1/reviews?select=product_id,rating&approved=is.true&limit=1000')
+      .then(function (list) {
+        var m = {};
+        (Array.isArray(list) ? list : []).forEach(function (r) {
+          var id = r && r.product_id;
+          if (!id) return;
+          var e = m[id] || (m[id] = { sum: 0, count: 0 });
+          e.sum += Number(r.rating) || 0;
+          e.count += 1;
+        });
+        Object.keys(m).forEach(function (k) { m[k].avg = m[k].sum / m[k].count; });
+        S.ratings = m;
+      }).catch(function () { S.ratings = {}; });
+  }
+
+  /* ---------- product sheet helpers ---------- */
+  var WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6a9.3 9.3 0 0 0-8 14l-1.3 4.8 4.9-1.3A9.3 9.3 0 1 0 12 2.6zm0 1.7a7.6 7.6 0 1 1-3.9 14.1l-.3-.2-2.9.8.8-2.8-.2-.3A7.6 7.6 0 0 1 12 4.3zm-3.1 3.9c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2 0 1.2.9 2.3 1 2.5.1.2 1.7 2.7 4.2 3.7 2 .8 2.5.7 2.9.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3l-1.7-.8c-.2-.1-.4-.1-.6.1l-.7.9c-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.3 0-.5l-.7-1.7c-.2-.4-.4-.4-.6-.4z"/></svg>';
+
+  function notesHtml(p) {
+    var pyr = p && p.pyramid;
+    if (pyr && (pyr.top || pyr.heart || pyr.base)) {
+      var rows = [['top', 'Top'], ['heart', 'Heart'], ['base', 'Base']].map(function (k) {
+        var list = pyr[k[0]];
+        if (!list || !list.length) return '';
+        return '<div class="pyr-row"><div class="pyr-k">' + k[1] + '</div><div class="pyr-v">' +
+          esc(list.join(' · ')) + '</div></div>';
+      }).join('');
+      return '<div class="pyramid">' + rows + '</div>';
+    }
+    return '<p class="notes">' + (p.notes && p.notes.length ? esc(p.notes.join(' · ')) : 'Notes coming soon') + '</p>';
+  }
+  /* 3 for 2, the same rule the cart and the checkout use */
+  function arDigits(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); });
+  }
+  function bundleLineHtml() {
+    var n = cartCount();
+    if (n >= 3) return '<p class="bundle-line on">✓ خصم ال٣ مفعّل: أرخص واحد في كل ٣ قطع مجاني</p>';
+    var need = 3 - (n % 3);
+    return '<p class="bundle-line">٣ قطع = أرخص واحد مجاني · باقي لك ' + arDigits(need) +
+      ' ' + (need === 1 ? 'قطعة' : 'قطع') + '</p>';
+  }
+  function deliveryLineHtml() {
+    return '<p class="deliv-line">التوصيل ٤–٦ أيام حسب المحافظة · شحن مجاني فوق ' +
+      Number(S.settings.freeShippingOver || 0).toLocaleString('en-US') + ' جنيه</p>';
+  }
+
+  /* ---------- search ---------- */
+  function searchIndex(p) {
+    var pyr = p.pyramid ? [].concat(p.pyramid.top || [], p.pyramid.heart || [], p.pyramid.base || []) : [];
+    return [p.name, p.nameAr, refOriginal(p), (p.notes || []).join(' '), pyr.join(' ')]
+      .join(' ').toLowerCase();
+  }
+  function renderSearch(q) {
+    var box = document.getElementById('qres');
+    if (!box) return;
+    var term = String(q || '').trim().toLowerCase();
+    var list = S.products.filter(function (p) { return !term || searchIndex(p).indexOf(term) >= 0; });
+    if (!list.length) {
+      box.innerHTML = '<p class="qempty">مفيش عطر بالاسم ده. جرّب نوتة زي «فانيليا» أو «عود».</p>';
+      return;
+    }
+    box.innerHTML = list.map(function (p) {
+      var ref = refOriginal(p);
+      return '<button class="qrow" data-a="open" data-id="' + esc(p.id) + '">' +
+        (p.photo ? '<img src="' + esc(p.photo) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'" />' : '<span class="qthumb"></span>') +
+        '<span class="qtext"><b>' + esc(p.name) + (p.nameAr ? ' · ' + esc(p.nameAr) : '') + '</b>' +
+        '<small>' + esc((p.notes || []).join(' · ')) + (ref ? ' · زي ' + esc(ref) : '') + '</small></span>' +
+        '<span class="qprice">' + money(fromPrice(p)) + '</span></button>';
+    }).join('');
+  }
+  function openSearch() {
+    layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet search-sheet">' +
+      '<button class="x" data-a="close">&times;</button>' +
+      '<h3>ابحث عن عطرك</h3>' +
+      '<input id="q" class="searchinput" type="search" autocomplete="off" enterkeyhint="search" ' +
+      'placeholder="اسم العطر، النوتة، أو العطر الأصلي" />' +
+      '<div class="qres" id="qres"></div></div></div>';
+    var inp = document.getElementById('q');
+    if (!inp) return;
+    inp.addEventListener('input', function () { renderSearch(inp.value); });
+    renderSearch('');
+    try { inp.focus(); } catch (e) {}
+  }
+
   /* ---------- home ---------- */
   function catLine(p) {
     var c = p.cats || [];
@@ -268,7 +374,7 @@
       : (c.indexOf('men') >= 0 ? 'Men' : (c.indexOf('women') >= 0 ? 'Women' : ''));
     var s = (c.indexOf('summer') >= 0 && c.indexOf('winter') >= 0) ? 'Summer and Winter'
       : (c.indexOf('summer') >= 0 ? 'Summer' : (c.indexOf('winter') >= 0 ? 'Winter' : ''));
-    return [g, s].filter(Boolean).join(' \u00b7 ');
+    return [g, s].filter(Boolean).join(' · ');
   }
 
   /* one category list for the whole shop: the header menu, the home filter and
@@ -323,7 +429,7 @@
       if (S.cat !== 'all') bits.push(catLabel(S.cat));
       if (S.use !== 'all') bits.push(useLabel(S.use));
       var n = S.products.filter(function (p) { return inCat(p, S.cat) && inUse(p, S.use); }).length;
-      line.textContent = (bits.length ? bits.join(' \u00b7 ') : 'All perfumes') + ' \u00b7 ' + n + ' perfumes';
+      line.textContent = (bits.length ? bits.join(' · ') : 'All perfumes') + ' · ' + n + ' perfumes';
     }
   }
   function applyCat(cat) { S.cat = cat; applyFilters(); }
@@ -336,7 +442,7 @@
     var rows = items.map(function (p) {
       return '<button class="menu-item" data-a="open" data-id="' + esc(p.id) + '">' +
         '<b>' + esc(p.name) + '</b>' +
-        '<small>' + esc((p.notes || []).join(' \u00b7 ')) + ' &middot; from ' + money(fromPrice(p)) + '</small>' +
+        '<small>' + esc((p.notes || []).join(' · ')) + ' &middot; from ' + money(fromPrice(p)) + '</small>' +
         '</button>';
     }).join('');
     return '<section class="menu-sec">' +
@@ -372,8 +478,10 @@
       return '<button class="card" data-a="open" data-id="' + esc(p.id) + '" data-cats="' + esc(catsOf(p).join(' ')) + '" data-uses="' + esc(usesOf(p).join(' ')) + '">' +
         photoBox(p, 'card-photo') +
         '<div class="card-body"><div class="card-name">' + esc(p.name) + '</div>' +
-        (p.notes && p.notes.length ? '<div class="card-notes">' + esc(p.notes.join(' \u00b7 ')) + '</div>' : '') +
+        (refOriginal(p) ? '<div class="card-dupe">زي ' + esc(refOriginal(p)) + '</div>' : '') +
+        (p.notes && p.notes.length ? '<div class="card-notes">' + esc(p.notes.join(' · ')) + '</div>' : '') +
         (usageLine(p) ? '<div class="card-usage">' + esc(usageLine(p)) + '</div>' : '') +
+        ratingLineHtml(p.id, 'card-rate') +
         '<div class="card-price">From ' + money(fromPrice(p)) + '</div>' +
         '<div class="card-cat">' + catLine(p) + '</div></div></button>';
     }).join('');
@@ -411,9 +519,17 @@
     return m ? m[1] : '';
   }
   function productLink(p) { return location.origin + BASE_DIR + 'p/' + encodeURIComponent(p.id) + '/'; }
-  function shareHref(p) {
-    var text = p.name + ' - from ' + money(fromPrice(p)) + '\n' + productLink(p);
-    return 'https://wa.me/?text=' + encodeURIComponent(text);
+  /* order on WhatsApp: the message already carries the perfume, the size, the
+     price and the link, so the shop reads the order without asking again. */
+  function orderHref(p, size, price) {
+    var num = String(S.settings.whatsapp || '').replace(/[^0-9]/g, '');
+    var lines = [
+      'أهلاً، عايز أطلب من الموقع:',
+      p.name + (p.nameAr ? ' (' + p.nameAr + ')' : ''),
+      sizeLabel(p, size) + ' - ' + money(price),
+      productLink(p)
+    ];
+    return 'https://wa.me/' + num + '?text=' + encodeURIComponent(lines.join('\n'));
   }
   function showProduct(id) {
     var p = byId(id);
@@ -450,7 +566,7 @@
   /* ---------- reviews (owner approves every one in the admin) ---------- */
   function reviewStars(n) {
     var s = '';
-    for (var i = 1; i <= 5; i++) s += (i <= n ? '\u2605' : '\u2606');
+    for (var i = 1; i <= 5; i++) s += (i <= n ? '★' : '☆');
     return s;
   }
   function renderReviewList(box, list) {
@@ -502,36 +618,48 @@
     var detailLine = productDetailLine(p);
     var description = String(p.description || '').trim();
     var usage = usageLine(p);
-    layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet">' +
+    layers.innerHTML = '<div class="veil" data-a="veil"><div class="sheet product-sheet">' +
       '<button class="x" data-a="close">&times;</button>' +
       photoBox(p, 'big-photo', shots[shotIdx]) +
       shotsBlock +
       '<h3>' + esc(p.name) + '</h3>' +
       (detailLine ? '<p class="dupe">' + esc(detailLine) + '</p>' : '') +
       (description ? '<p class="notes product-description">' + esc(description) + '</p>' : '') +
-      '<p class="notes">' + (p.notes && p.notes.length ? esc(p.notes.join(' \u00b7 ')) : 'Notes coming soon') + '</p>' +
+      notesHtml(p) +
       (usage ? '<p class="usage-line">' + esc(usage) + '</p>' : '') +
       '<p class="cat-line">' + catLine(p) + '</p>' +
+      '<div class="sizes">' + sizes + '</div>' +
+      '<div class="price-line"><span>Price</span><b>' + money(price) + '</b></div>' +
+      bundleLineHtml() +
+      deliveryLineHtml() +
+      ratingLineHtml(p.id, 'rate-line') +
+      '<div class="sheet-foot"><div class="footbar">' +
+      '<div class="footprice"><small>Price</small><b>' + money(price) + '</b></div>' +
+      '<button class="btn" data-a="add">أضف للسلة</button>' +
+      '<a class="wabtn" href="' + esc(orderHref(p, S.size, price)) + '" target="_blank" rel="noopener" aria-label="اطلب على واتساب">' + WA_ICON + '<span>اطلب</span></a>' +
+      '</div></div>' +
       '<div class="rv-wrap"><h4 class="rv-h4">Reviews</h4><div class="rv-list" data-rv="' + esc(p.id) + '"></div>' +
+      '<button type="button" class="rv-toggle" data-a="rvtoggle" aria-expanded="false" aria-controls="rv-formwrap">اكتب تقييم</button>' +
+      '<div class="rv-formwrap" id="rv-formwrap" hidden>' +
       '<form id="rv-form" class="rv-form">' +
       '<div class="rv-row"><input name="rvName" placeholder="Your name" maxlength="40" />' +
       '<input name="rvPhone" placeholder="Phone (optional)" inputmode="tel" /></div>' +
-      '<select name="rvRating"><option value="5">\u2605\u2605\u2605\u2605\u2605</option><option value="4">\u2605\u2605\u2605\u2605</option><option value="3">\u2605\u2605\u2605</option><option value="2">\u2605\u2605</option><option value="1">\u2605</option></select>' +
+      '<select name="rvRating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>' +
       '<textarea name="rvText" placeholder="How is it on you?" maxlength="600"></textarea>' +
       '<button type="button" class="btn ghost" id="rv-send">Add my review</button>' +
-      '<div id="rv-msg" class="notes" style="margin:8px 0 0"></div></form></div>' +
-      '<div class="sizes">' + sizes + '</div>' +
-      '<div class="sheet-foot">' +
-      '<div class="rowline total"><span>Price</span><span>' + money(price) + '</span></div>' +
-      '<button class="btn" data-a="add" style="margin-top:12px">Add to cart</button>' +
-      '<a class="btn ghost sharebtn" href="' + esc(shareHref(p)) + '" target="_blank" rel="noopener">Share on WhatsApp</a>' +
-      '</div>' +
+      '<div id="rv-msg" class="notes" style="margin:8px 0 0"></div></form></div></div>' +
       '</div></div>';
     document.title = p.name + ' | ' + S.settings.brand;
     try { wireReviews(); } catch (e) {}
   }
 
   /* ---------- cart ---------- */
+  function cartShipProgress(sub, off) {
+    var left = Number(S.settings.freeShippingOver || 0) - (sub - off.discount);
+    if (left <= 0) return '<div class="ship-progress on">✓ الشحن مجاني على الطلب ده</div>';
+    return '<div class="ship-progress">باقي لك ' + Math.round(left).toLocaleString('en-US') +
+      ' جنيه للشحن المجاني</div>';
+  }
   function openCart() {
     var rows = S.cart.map(function (i, idx) {
       var p = byId(i.productId);
@@ -559,6 +687,7 @@
       '<button class="x" data-a="close">&times;</button>' +
       '<h3>Your cart</h3>' +
       (S.cart.length ? rows + cartSum +
+        cartShipProgress(sub, off) +
         '<button class="btn" data-a="checkout" style="margin-top:14px">Checkout</button>' +
         '<p class="notes" style="margin-top:10px;font-size:12px">Delivery is added at checkout. Free over ' + money(S.settings.freeShippingOver) + '.</p>'
         : '<p class="notes">Your cart is empty.</p><button class="btn ghost" data-a="close">Keep shopping</button>') +
@@ -685,7 +814,7 @@
     if (t.disc > 0) {
       $('#disc-label').textContent = t.kind === 'promo' ? ('Promo ' + (S.promo ? S.promo.code : ''))
         : (t.kind === 'reward' ? '10% reward discount' : 'Store offer');
-      $('#disc-val').textContent = '\u2212' + money(t.disc);
+      $('#disc-val').textContent = '−' + money(t.disc);
       dline.style.display = 'flex';
     } else {
       dline.style.display = 'none';
@@ -708,7 +837,7 @@
     if (ps) {
       ps.textContent = t.pay === 'cod'
         ? ((t.dueNow > 0 ? 'Pay ' + money(t.dueNow) + ' now by InstaPay' : 'Nothing to pay now') +
-           ' \u00b7 ' + money(t.dueLater) + ' in cash on delivery')
+           ' · ' + money(t.dueLater) + ' in cash on delivery')
         : ('Paid in full by InstaPay now: ' + money(t.dueNow));
     }
     var sf = $('#shot-field');
@@ -967,6 +1096,19 @@
       if (g2 && g2.scrollIntoView) g2.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     else if (a === 'menu') { e.preventDefault(); openMenu(); }
+    else if (a === 'search') { e.preventDefault(); openSearch(); }
+    else if (a === 'rvtoggle') {
+      var wrap = document.getElementById('rv-formwrap');
+      if (!wrap) return;
+      var opening = wrap.hasAttribute('hidden');
+      if (opening) wrap.removeAttribute('hidden'); else wrap.setAttribute('hidden', '');
+      el.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      el.textContent = opening ? 'إخفاء' : 'اكتب تقييم';
+      if (opening) {
+        var firstInput = wrap.querySelector('input');
+        if (firstInput) { try { firstInput.focus(); } catch (err) {} }
+      }
+    }
     else if (a === 'menutoggle') {
       var sec = el.closest('.menu-sec');
       if (!sec) return;
@@ -998,8 +1140,8 @@
       var found = S.cart.filter(function (i) { return i.productId === pid && i.size === S.size; })[0];
       if (found) found.qty += 1; else S.cart.push({ productId: pid, size: S.size, qty: 1 });
       saveCart(); updateBadge();
-      closeProduct();
-      toast('Added to cart');
+      drawProduct();
+      toast('اتضاف للسلة');
     }
     else if (a === 'cart') { openCart(); }
     else if (a === 'copyhandle') {
@@ -1059,15 +1201,17 @@
     $('#announce').innerHTML = 'INSTAPAY OR CASH ON DELIVERY +' + money(codFee()) +
       ' &middot; FREE DELIVERY OVER ' + money(S.settings.freeShippingOver);
     document.title = S.settings.brand;
-    renderHome();
-    updateBadge();
-    var qcat = (location.search.match(/[?&]cat=([a-z]+)/) || [])[1];
-    if (qcat) applyCat(qcat);
-    var quse = (location.search.match(/[?&]use=([a-z]+)/) || [])[1];
-    if (quse) applyUse(quse);
-    if (location.hash === '#shop') openMenu();
-    var pid = productIdFromPath();
-    if (pid && byId(pid)) showProduct(pid);
+    return loadAllRatings().then(function () {
+      renderHome();
+      updateBadge();
+      var qcat = (location.search.match(/[?&]cat=([a-z]+)/) || [])[1];
+      if (qcat) applyCat(qcat);
+      var quse = (location.search.match(/[?&]use=([a-z]+)/) || [])[1];
+      if (quse) applyUse(quse);
+      if (location.hash === '#shop') openMenu();
+      var pid = productIdFromPath();
+      if (pid && byId(pid)) showProduct(pid);
+    });
   }).catch(function () {
     view.innerHTML = '<section class="sec"><h2 class="sec-h">The shop is not reachable</h2>' +
       '<p class="notes" style="text-align:center">Refresh the page, or message us on WhatsApp and we will take your order there.</p></section>';

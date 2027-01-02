@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Categories - CAIRO NIGHTS</title>
-<link rel="stylesheet" href="app.css?v=10" />
+<link rel="stylesheet" href="app.css?v=15" />
 <style>
   .cat-wrap{max-width:860px;margin:0 auto;padding:22px 16px 70px}
   .cat-h{font-family:Georgia,serif;color:var(--burg);font-size:28px;margin:10px 0 4px;text-align:center}
@@ -24,11 +24,15 @@
 <body>
 <header class="bar">
   <a class="shopbtn" href="index.html#shop" aria-label="Shop menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Shop</span></a>
-  <a class="brandlink" href="index.html"><img class="brand-logo" id="brand" src="photos/logo.jpg" alt="CAIRO NIGHTS" /></a>
+  <a class="brandlink" href="index.html" aria-label="CAIRO NIGHTS"><svg class="brand-lockup" viewBox="0 0 152 38" role="img" aria-label="CAIRO NIGHTS">
+      <rect x="0.6" y="0.6" width="150.8" height="36.8" rx="2.5" fill="#5a1226" stroke="#c4a052" stroke-width="1.2"/>
+      <text x="76" y="17.6" text-anchor="middle" fill="#d8b264" font-family="Georgia,'Times New Roman',serif" font-size="11.6" letter-spacing="2.1">CAIRO NIGHTS</text>
+      <text x="76" y="28.6" text-anchor="middle" fill="#e6d3a8" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="6.6" letter-spacing="1.15">A Scent with a Story</text>
+    </svg></a>
   
   <button class="cartbtn" data-a="cart">CART <span class="badge" id="badge">0</span></button>
 </header>
-<div class="announce">INSTAPAY OR CASH ON DELIVERY +EGP 40 &middot; FREE DELIVERY OVER EGP 2,000</div>
+<div class="announce" id="announce">INSTAPAY OR CASH ON DELIVERY</div>
 <div class="cat-wrap">
   <h1 class="cat-h">Perfume categories</h1>
   <p class="cat-sub" id="catsub">Pick a shelf and we show you what is on it.</p>
@@ -40,7 +44,15 @@
 
   <a class="cat-all" href="index.html">See everything</a>
 </div>
-<script src="data.js?v=11"></script>
+<script src="data.js?v=12"></script>
+<script>
+  /* the delivery line comes from the same settings the store uses, never a copy */
+  try {
+    var _st = (window.CN_DATA || {}).settings || {};
+    document.getElementById('announce').innerHTML = 'INSTAPAY OR CASH ON DELIVERY +EGP ' + Number(_st.codFee || 0) +
+      ' &middot; FREE DELIVERY OVER EGP ' + Number(_st.freeShippingOver || 0).toLocaleString('en-US');
+  } catch (e) {}
+</script>
 <script>
   document.getElementById('badge').textContent = '0';
   document.querySelectorAll('.cartbtn').forEach(function(b){ b.addEventListener('click', function(){ location.href='index.html'; }); });

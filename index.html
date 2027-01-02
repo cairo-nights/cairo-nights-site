@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>CAIRO NIGHTS</title>
 <meta name="description" content="CAIRO NIGHTS - Egyptian perfumes, musks and oud. InstaPay payment, delivery all over Egypt." />
-<link rel="stylesheet" href="app.css?v=14" />
+<link rel="stylesheet" href="app.css?v=15" />
 <style>
   .quizband{max-width:1100px;margin:0 auto;padding:12px 12px 2px}
   .quizband a{display:block;position:relative;border-radius:18px;padding:15px 18px;text-decoration:none;
@@ -24,10 +24,17 @@
 <body>
 <header class="bar">
   <button class="shopbtn" data-a="menu" aria-label="Shop menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Shop</span></button>
-  <a class="brandlink" href="index.html"><img class="brand-logo" id="brand" src="photos/logo.jpg" alt="CAIRO NIGHTS" /></a>
+  <a class="brandlink" href="index.html" aria-label="CAIRO NIGHTS"><svg class="brand-lockup" viewBox="0 0 152 38" role="img" aria-label="CAIRO NIGHTS">
+      <rect x="0.6" y="0.6" width="150.8" height="36.8" rx="2.5" fill="#5a1226" stroke="#c4a052" stroke-width="1.2"/>
+      <text x="76" y="17.6" text-anchor="middle" fill="#d8b264" font-family="Georgia,'Times New Roman',serif" font-size="11.6" letter-spacing="2.1">CAIRO NIGHTS</text>
+      <text x="76" y="28.6" text-anchor="middle" fill="#e6d3a8" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="6.6" letter-spacing="1.15">A Scent with a Story</text>
+    </svg></a>
+  <button class="searchbtn" data-a="search" aria-label="Search perfumes" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg>
+  </button>
   <button class="cartbtn" data-a="cart">CART <span class="badge" id="badge">0</span></button>
 </header>
-<div class="announce" id="announce">INSTAPAY OR CASH ON DELIVERY +EGP 40 &middot; FREE DELIVERY OVER EGP 5,000</div>
+<div class="announce" id="announce">INSTAPAY OR CASH ON DELIVERY</div>
 <section class="quizband">
   <a href="quiz.html">
     <span class="qb-k">FIND YOUR SCENT</span>
@@ -39,7 +46,7 @@
 <main id="view"></main>
 <div id="layers"></div>
 <div class="toast" id="toast"></div>
-<script src="data.js?v=11"></script>
-<script src="store.js?v=11"></script>
+<script src="data.js?v=12"></script>
+<script src="store.js?v=12"></script>
 </body>
 </html>
