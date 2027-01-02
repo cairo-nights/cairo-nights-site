@@ -281,12 +281,22 @@
     return '<div class="' + (cls || 'rate-line') + '">' + starsHtml(r.avg) +
       ' <b>' + (Math.round(r.avg * 10) / 10).toFixed(1) + '</b> <span>(' + r.count + ')</span></div>';
   }
+  /* a review carries the product id; the two old ones only carry the product
+     name, so the name is used as a fallback. Nothing is ever added by hand. */
+  function idForReview(r) {
+    if (!r) return '';
+    if (r.product_id && byId(r.product_id)) return r.product_id;
+    var n = String(r.product_name || '').trim().toUpperCase();
+    if (!n) return '';
+    var hit = S.products.filter(function (p) { return String(p.name || '').toUpperCase() === n; })[0];
+    return hit ? hit.id : '';
+  }
   function loadAllRatings() {
-    return sbGet('/rest/v1/reviews?select=product_id,rating&approved=is.true&limit=1000')
+    return sbGet('/rest/v1/reviews?select=product_id,product_name,rating&approved=is.true&limit=1000')
       .then(function (list) {
         var m = {};
         (Array.isArray(list) ? list : []).forEach(function (r) {
-          var id = r && r.product_id;
+          var id = idForReview(r);
           if (!id) return;
           var e = m[id] || (m[id] = { sum: 0, count: 0 });
           e.sum += Number(r.rating) || 0;
@@ -580,7 +590,10 @@
   function loadReviews(pid) {
     var box = document.querySelector('[data-rv="' + pid + '"]');
     if (!box) return;
-    sbGet('/rest/v1/reviews?select=name,rating,body,created_at&product_id=eq.' + encodeURIComponent(pid) + '&approved=is.true&order=created_at.desc&limit=20')
+    var prod = byId(pid) || {};
+    var ors = ['product_id.eq.' + encodeURIComponent(pid)];
+    if (prod.name) ors.push('product_name.eq.' + encodeURIComponent(prod.name));
+    sbGet('/rest/v1/reviews?select=name,rating,body,created_at&approved=is.true&order=created_at.desc&limit=20&or=(' + ors.join(',') + ')')
       .then(function (list) {
         renderReviewList(box, (list || []).map(function (r) { return { name: r.name, rating: r.rating, text: r.body }; }));
       }).catch(function () {});
