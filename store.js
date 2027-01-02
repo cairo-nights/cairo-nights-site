@@ -202,14 +202,14 @@
   var OFFER_NOTE = 'font-size:12px;margin:4px 0 0;line-height:1.45';
   function offerBreakdownHtml(off) {
     if (!off.freeCount) return '';
-    return '<p class="notes" style="' + OFFER_NOTE + '"><b>Buy 2 get 1 free:</b> the cheapest of every 3 items is free (&minus;' + money(off.freeAmount) + ')</p>';
+    return '<p class="notes" style="' + OFFER_NOTE + '"><b>Buy 2 Get 1 Free:</b> the cheapest of every 3 items is free (&minus;' + money(off.freeAmount) + ')</p>';
   }
   function offerTeaserHtml() {
     var n = cartCount();
     if (n === 0) return '';
     var need = 3 - (n % 3);
-    if (n < 3) return '<p class="notes" style="' + OFFER_NOTE + '">Add ' + need + ' more and the cheapest of your 3 is free.</p>';
-    return '<p class="notes" style="' + OFFER_NOTE + '">Every 3 items: the cheapest is free.</p>';
+    if (n < 3) return '<p class="notes" style="' + OFFER_NOTE + '">Buy 2 Get 1 Free \u2014 add ' + need + ' more ' + (need === 1 ? 'bottle' : 'bottles') + '.</p>';
+    return '<p class="notes" style="' + OFFER_NOTE + '">Buy 2 Get 1 Free \u2014 the cheapest of every 3 is free.</p>';
   }
   function saveCart() { try { localStorage.setItem('cn_cart', JSON.stringify(S.cart)); } catch (e) {} }
   function loadCart() {
@@ -329,10 +329,9 @@
   }
   function bundleLineHtml() {
     var n = cartCount();
-    if (n >= 3) return '<p class="bundle-line on">✓ خصم ال٣ مفعّل: أرخص واحد في كل ٣ قطع مجاني</p>';
+    if (n >= 3) return '<p class="bundle-line on">\u2713 Buy 2 Get 1 Free \u2014 the cheapest of every 3 is free</p>';
     var need = 3 - (n % 3);
-    return '<p class="bundle-line">٣ قطع = أرخص واحد مجاني · باقي لك ' + arDigits(need) +
-      ' ' + (need === 1 ? 'قطعة' : 'قطع') + '</p>';
+    return '<p class="bundle-line">Buy 2 Get 1 Free \u2014 add ' + need + ' more ' + (need === 1 ? 'bottle' : 'bottles') + '</p>';
   }
   function deliveryLineHtml() {
     return '<p class="deliv-line">التوصيل ٤–٦ أيام حسب المحافظة · شحن مجاني فوق ' +
@@ -1080,7 +1079,7 @@
       (data.phoneOffer ? '<p class="notes" style="color:#2f6b3a">10% reward discount: -' + money(Number(data.phoneDiscount || data.discount || 0)) + '</p>' : '') +
       (Number(data.offerDiscount || 0) > 0
         ? '<p class="notes" style="color:#2f6b3a">' +
-          (Number(data.offerFreeAmount || 0) > 0 ? 'Buy 2 get 1 free: -' + money(data.offerFreeAmount) + '<br>' : '') +
+          (Number(data.offerFreeAmount || 0) > 0 ? 'Buy 2 Get 1 Free: -' + money(data.offerFreeAmount) + '<br>' : '') +
           '</p>' : '') +
       '<p class="notes">' + (isCod
         ? 'Total ' + money(data.total) + '. You transfer ' + (Number(data.paidUpfront) > 0 ? money(data.paidUpfront) + ' (the shipping) now by InstaPay' : 'nothing now') +
